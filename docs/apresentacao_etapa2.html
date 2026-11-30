@@ -278,7 +278,7 @@
       </div>
       <div class="slide-footer">
         <span>Prof. Antonio Almeida de Barros Junior</span>
-        <span>Slide 1 / 8</span>
+        <span>Slide 1 / 10</span>
       </div>
     </section>
 
@@ -336,7 +336,7 @@
       </div>
       <div class="slide-footer">
         <span>Dados privados mantidos fora do Git (.gitignore)</span>
-        <span>Slide 2 / 8</span>
+        <span>Slide 2 / 10</span>
       </div>
     </section>
 
@@ -370,7 +370,7 @@
       </div>
       <div class="slide-footer">
         <span><code>etl/extract.py</code> • <code>etl/extract_br_dwgd.py</code></span>
-        <span>Slide 3 / 8</span>
+        <span>Slide 3 / 10</span>
       </div>
     </section>
 
@@ -438,7 +438,7 @@
       </div>
       <div class="slide-footer">
         <span><code>etl/transform.py</code></span>
-        <span>Slide 4 / 8</span>
+        <span>Slide 4 / 10</span>
       </div>
     </section>
 
@@ -503,7 +503,7 @@
       </div>
       <div class="slide-footer">
         <span><code>dw/schema.sql</code> • Constelação de Fatos</span>
-        <span>Slide 5 / 8</span>
+        <span>Slide 5 / 10</span>
       </div>
     </section>
 
@@ -543,7 +543,7 @@
       </div>
       <div class="slide-footer">
         <span><code>etl/load.py</code> • <code>dw/validate_dw.py</code></span>
-        <span>Slide 6 / 8</span>
+        <span>Slide 6 / 10</span>
       </div>
     </section>
 
@@ -580,11 +580,85 @@
       </div>
       <div class="slide-footer">
         <span><code>dados/processados/dataset_ml_prognose.csv</code></span>
-        <span>Slide 7 / 8</span>
+        <span>Slide 7 / 10</span>
       </div>
     </section>
 
-    <!-- SLIDE 8: DIFICULDADES E PROXIMOS PASSOS -->
+    <!-- SLIDE 8: EDA - CARREGAMENTO E PERFILAMENTO -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag">EDA • experimental-ml-framework</span>
+        <h2>Carregamento Imutável, Perfilamento e Distribuições</h2>
+      </div>
+      <div class="content">
+        <div class="grid-3">
+          <div class="kpi"><div class="val">3.262 × 100</div><div class="lbl">Registros e colunas (SHA-256 <code>48c55bdb9083</code>)</div></div>
+          <div class="kpi"><div class="val">5</div><div class="lbl">Achados diagnósticos no perfilamento</div></div>
+          <div class="kpi"><div class="val">100</div><div class="lbl">Gráficos univariados de distribuição</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Etapa 1A — <code>01_carregar_dados.py</code></h3>
+            <ul>
+              <li>Alvo: <code>volumeha2</code> (<code>REGRESSION</code>) | Grupo: <code>TALHAO</code>.</li>
+              <li><strong>Prevenção de <em>Data Leakage</em>:</strong> colunas ignoradas explicitamente no schema (<code>COD_TALHAO</code>, <code>Parcela</code>, <code>grupo_parcela</code>, <code>ln_volumeha2</code>, <code>ima2</code>, <code>ica</code>, <code>sobrevivencia_pct</code>).</li>
+              <li>Gera <code>stage1a_load_manifest.json</code> para rastreabilidade.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Etapa 1B — <code>02_analise_inicial.py</code></h3>
+            <ul>
+              <li><strong>3 issues confirmados (<code>E1_CATEGORICAL_UNENCODED</code>):</strong> <code>ESPACAMENTO</code>, <code>MG</code> e <code>PROJETO</code>.</li>
+              <li><strong>2 avisos heurísticos:</strong> disparidade de escalas (<code>1.3e+05</code>) e talhões com grupo de tamanho 1.</li>
+              <li>Exporta <code>dataset_profile.md</code>, <code>dataset_profile_summary.csv</code> e gráficos em <code>figures/</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span><code>ml/01_carregar_dados.py</code> • <code>ml/02_analise_inicial.py</code></span>
+        <span>Slide 8 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: EXPLORACAO DE FEATURES E CENARIOS -->
+    <section class="slide">
+      <div class="slide-header">
+        <span class="tag">Exploração &amp; Cenários</span>
+        <h2>Exploração de Features e Catálogo de 7 Cenários</h2>
+      </div>
+      <div class="content">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Etapa 2 — <code>03_explorar_features.py</code></h3>
+            <ul>
+              <li><code>PreparationPlan</code> validado (<code>READY</code>) com encoding <code>one_hot</code> intra-fold para as categóricas.</li>
+              <li><strong>91 atributos avaliados</strong> (<code>EXPLORATORY_FULL_DATA</code>); <strong>233 pares</strong> redundantes (<code>|r| ≥ 0,85</code>).</li>
+              <li><strong>Top 5 com <code>volumeha2</code>:</strong> <code>volumeha1</code> (<code>0,9789</code>), <code>ba1</code> (<code>0,9619</code>), <code>ln_volumeha1</code> (<code>0,9391</code>), <code>hd1</code> (<code>0,9325</code>), <code>alt_media1</code> (<code>0,9314</code>).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Cenários — <code>04_definir_cenarios.py</code></h3>
+            <table>
+              <thead><tr><th>Cenário</th><th>Modo</th><th>Qtd</th></tr></thead>
+              <tbody>
+                <tr><td>Florestal Clássico (Originais)</td><td><code>FIXED</code></td><td>18</td></tr>
+                <tr><td>Florestal + Climático (Originais)</td><td><code>FIXED</code></td><td>25</td></tr>
+                <tr><td>Florestal + Climático (Com Calculadas)</td><td><code>FIXED</code></td><td>91</td></tr>
+                <tr><td>Top 15 / Top 5 do Ranking EDA</td><td><code>FIXED</code></td><td>15 / 5</td></tr>
+                <tr><td>Top 15 / Top 5 (<code>TOP_K_RELEVANCE</code>)</td><td><code>DYNAMIC</code></td><td>15 / 5</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span><code>ml/03_explorar_features.py</code> • <code>ml/04_definir_cenarios.py</code> → <code>scenarios.json</code></span>
+        <span>Slide 9 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: DIFICULDADES E PROXIMOS PASSOS -->
     <section class="slide">
       <div class="slide-header">
         <span class="tag">Conclusão da Etapa 2</span>
@@ -604,14 +678,14 @@
             <h3>Próximos Passos (Etapa 3)</h3>
             <ul>
               <li><strong>BI (Dashboards):</strong> conectar ferramenta de BI ao <code>dw/bi_florestal.duckdb</code> para construir os painéis gerenciais (estoque, ICA × IMA, clima e sobrevivência).</li>
-              <li><strong>ML (Prognose):</strong> executar experimentos de cenários (biométrico puro vs biométrico + clima vs <em>top features</em>) com o <code>experimental-ml-framework</code>.</li>
+              <li><strong>ML (Prognose):</strong> treinar e comparar os <strong>7 cenários</strong> já validados em <code>scenarios.json</code> com o <code>experimental-ml-framework</code> (<code>GroupKFold</code>).</li>
             </ul>
           </div>
         </div>
       </div>
       <div class="slide-footer">
         <span>Use ← / → para navegar • Ctrl+P para exportar em PDF</span>
-        <span>Slide 8 / 8</span>
+        <span>Slide 10 / 10</span>
       </div>
     </section>
 
@@ -619,7 +693,7 @@
 
   <div class="controls">
     <button id="prev">← Anterior</button>
-    <span id="counter">1 / 8</span>
+    <span id="counter">1 / 10</span>
     <button id="next">Próximo →</button>
   </div>
 
