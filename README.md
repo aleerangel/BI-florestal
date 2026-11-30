@@ -63,8 +63,9 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
    - **Data Warehouse (`DuckDB`):** constelação de fatos com `5` dimensões e `2` tabelas fato.
    - **Datasets para ML (`CSV`):** bases tratadas para treinamento e avaliação de modelos preditivos.
 4. **Camada Analítica:**
-   - **BI:** dashboards para análise de estoque, crescimento (ICA × IMA), clima e mortalidade.
-   - **ML:** modelos de prognose florestal treinados e avaliados com o `experimental-ml-framework`.
+   - **BI Descritivo:** dashboards para análise de estoque, crescimento (ICA × IMA), clima e mortalidade.
+   - **ML:** modelos de prognose florestal treinados e avaliados nos 7 cenários (`ml/`) com o `experimental-ml-framework`.
+   - **BI Preditivo (ML → BI):** após a seleção do modelo e cenário vencedor, suas projeções alimentam o DW (ex.: `Fato_Prognose`) para exibir estoque futuro, Realizado × Previsto, prioridade de colheita e simulação climática nos dashboards.
 
 ### Modelo Multidimensional (Constelação de Fatos)
 - **Dimensões:**

@@ -677,8 +677,9 @@
           <div class="card">
             <h3>Próximos Passos (Etapa 3)</h3>
             <ul>
-              <li><strong>BI (Dashboards):</strong> conectar ferramenta de BI ao <code>dw/bi_florestal.duckdb</code> para construir os painéis gerenciais (estoque, ICA × IMA, clima e sobrevivência).</li>
-              <li><strong>ML (Prognose):</strong> treinar e comparar os <strong>7 cenários</strong> já validados em <code>scenarios.json</code> com o <code>experimental-ml-framework</code> (<code>GroupKFold</code>).</li>
+              <li><strong>ML (Prognose):</strong> treinar e comparar os <strong>7 cenários</strong> de <code>scenarios.json</code> com o <code>experimental-ml-framework</code> (<code>GroupKFold</code>).</li>
+              <li><strong>BI Descritivo:</strong> conectar o BI ao <code>dw/bi_florestal.duckdb</code> (estoque, ICA × IMA, clima e sobrevivência).</li>
+              <li><strong>BI Preditivo (Integração ML → BI):</strong> gravar as projeções do modelo/cenário vencedor em <code>Fato_Prognose</code> no DuckDB para exibir <em>estoque futuro</em>, <em>Realizado × Previsto</em>, <em>prioridade de colheita</em> e <em>simulação climática</em> nos painéis.</li>
             </ul>
           </div>
         </div>
