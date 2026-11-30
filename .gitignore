@@ -1,5 +1,5 @@
 # Dados privados da empresa (não versionar)
-dados_florestais_brutos/
+dados/dados_florestais_brutos/
 dados/processados/
 dados/privados/
 dw/*.duckdb

@@ -44,7 +44,9 @@ def extrair_clima_bruto(caminho_clima: Path) -> pd.DataFrame:
 def main() -> None:
     raiz = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Etapa Extract: extrai IFC e BR-DWGD para staging.")
-    parser.add_argument("--brutos-dir", type=Path, default=raiz / "dados_florestais_brutos")
+    parser.add_argument(
+        "--brutos-dir", type=Path, default=raiz / "dados" / "dados_florestais_brutos"
+    )
     parser.add_argument(
         "--clima-csv", type=Path, default=raiz / "dados" / "publicos" / "br_dwgd_mensal.csv"
     )

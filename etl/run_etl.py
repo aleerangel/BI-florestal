@@ -25,7 +25,9 @@ from etl.transform import gerar_dataset_ml, transformar_clima, transformar_ifc
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Executa o pipeline completo de ETL (E -> T -> L).")
-    parser.add_argument("--brutos-dir", type=Path, default=_RAIZ / "dados_florestais_brutos")
+    parser.add_argument(
+        "--brutos-dir", type=Path, default=_RAIZ / "dados" / "dados_florestais_brutos"
+    )
     parser.add_argument(
         "--clima-csv", type=Path, default=_RAIZ / "dados" / "publicos" / "br_dwgd_mensal.csv"
     )

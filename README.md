@@ -99,10 +99,10 @@ BI-florestal/
 ├── requirements.txt                    # Dependências Python (inclui experimental-ml-framework)
 ├── Trabalho 01-Arquitetura de BI.pdf   # Enunciado oficial do trabalho
 ├── modelo_estrela.pdf                  # Diagrama do modelo multidimensional (constelação de fatos)
-├── dados_florestais_brutos/            # [IGNORADO NO GIT] Planilhas privadas do IFC (2006–2012)
 ├── dados/
+│   ├── dados_florestais_brutos/        # [IGNORADO NO GIT] Planilhas privadas do IFC (2006–2012)
 │   ├── publicos/                       # Coordenadas dos projetos e série mensal BR-DWGD (GEE)
-│   └── processados/                    # [IGNORADO NO GIT] Staging intermediário e dataset_ml_prognose.csv
+│   └── processados/                    # [IGNORADO NO GIT] Staging intermediário, dataset ML e EDA
 ├── etl/
 │   ├── extract_br_dwgd.py              # Extração climática mensal via Google Earth Engine
 │   ├── extract.py                      # Etapa Extract (leitura IFC bruto + BR-DWGD -> staging)
@@ -143,7 +143,7 @@ BI-florestal/
    ```
 
 4. **Dados privados:**
-   - Por restrição de confidencialidade, os arquivos brutos do inventário florestal (`dados_florestais_brutos/*.xlsx`) não são versionados no GitHub. Para execução completa do ETL, posicione as planilhas nessa pasta localmente.
+   - Por restrição de confidencialidade, os arquivos brutos do inventário florestal (`dados/dados_florestais_brutos/*.xlsx`) não são versionados no GitHub. Para execução completa do ETL, posicione as planilhas nessa pasta localmente.
    - Os dados climáticos públicos (`dados/publicos/br_dwgd_mensal.csv`) e todos os scripts do pipeline estão disponíveis no repositório.
 
 5. **Executar o ETL e validar o Data Warehouse:**
