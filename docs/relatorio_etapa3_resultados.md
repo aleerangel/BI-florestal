@@ -14,7 +14,7 @@ A **Etapa 3** consolida o ciclo completo da arquitetura de **Business Intelligen
 - **Pipeline de Prognose Florestal (ML):** benchmark sistemático de **7 cenários de atributos × 9 algoritmos** (`63` configurações, `315/315` ajustes de dobras sem falhas) sob validação cruzada espacial `5-fold GroupKFold` agrupada por `TALHAO` (`715` grupos), utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework) (commit `04340e8`).
   - **Modelo e cenário vencedor:** `hist_gradient_boosting` + `florestal_climatico_originais` (`25` variáveis florestais + climáticas diretas no intervalo `[t1, t2]`), praticamente empatado com `hist_gradient_boosting` + `florestal_climatico_calculadas` (`RMSE% = 7,78%`, menor `MAE = 13,93 m³/ha`).
   - **Métricas fora da amostra (`GroupKFold`):** `RMSE% = 7,77%` (`7,84%` OOF), `R² = 0,9708`, `MAE = 14,07 m³/ha`, `MBE = -0,05 m³/ha` (redução de **1,54 p.p.** no `RMSE%` frente ao baseline biométrico clássico de Clutter).
-- **Camada de BI Interativo (`Streamlit + Plotly`):** `[AGUARDANDO FASE 4]` dashboards interativos conectados diretamente ao DuckDB (atendendo ao mínimo de 5 painéis exigido no edital), respondendo às 5 perguntas analíticas e aos 5 KPIs da Etapa 1 com filtros transversais, análise geográfica, séries temporais e simulação preditiva.
+- **Camada de BI Interativo (`Streamlit + Plotly`):** **6 dashboards interativos** (`dashboards/app.py` e `pages/p01_*.py` a `p06_*.py`) conectados diretamente ao DuckDB (`read_only=True`), superando o mínimo de 5 painéis exigido no edital e respondendo às 5 perguntas analíticas e aos 5 KPIs da Etapa 1 com filtros transversais, análise geográfica, séries temporais e simulação preditiva.
 
 ---
 
@@ -137,17 +137,24 @@ Todas as **315/315 células** (`63` configurações × `5` dobras `GroupKFold` p
 
 ## 5. Dashboards Interativos Implementados (`Streamlit + Plotly`)
 
-> **[AGUARDANDO FASE 4]:** Nomes definitivos das páginas, componentes visuais e capturas de tela serão confirmados após a conclusão da pasta `dashboards/`.
+A camada de BI foi construída em **Streamlit + Plotly** (`dashboards/app.py`), consultando diretamente `dw/bi_florestal.duckdb` em modo estritamente `read_only=True` (`core/db.py`), com execução via `streamlit run dashboards/app.py`. Os **6 painéis** atendem integralmente às exigências da Etapa 3 (mínimo de 5 dashboards, análise temporal, comparação entre categorias, tendências, análise geográfica, indicadores, filtros/segmentações e múltiplos níveis de agregação):
 
-A camada de BI foi construída em **Streamlit + Plotly**, consultando diretamente `dw/bi_florestal.duckdb` em modo somente leitura, estruturada para atender integralmente às exigências da Etapa 3 (mínimo de 5 dashboards, análise temporal, comparação entre categorias, tendências, análise geográfica, indicadores, filtros/segmentações e múltiplos níveis de agregação):
-
-| # | Dashboard / Página (`dashboards/`) | Pergunta Analítica / KPIs Atendidos | Recursos Interativos e Visualizações |
+| # | Dashboard / Página (`dashboards/pages/`) | Pergunta Analítica / 4 KPIs Principais | Visualizações, Mapas e Interações |
 |---:|---|---|---|
-| 1 | `[AGUARDANDO FASE 4]` — Estoque & Mapa Geográfico | Pergunta 1 • Volume/ha, Área Basal, Distribuição Diamétrica | `[AGUARDANDO FASE 4]` (filtros por Ano IFC, Projeto, Rotação, Ciclo, MG; mapa geográfico via `Lat/Lon`) |
-| 2 | `[AGUARDANDO FASE 4]` — Crescimento (ICA × IMA) | Pergunta 2 • Curvas ICA × IMA, Ponto Técnico de Corte | `[AGUARDANDO FASE 4]` (comparação por clone `MG`, espaçamento, rotação e talhão) |
-| 3 | `[AGUARDANDO FASE 4]` — Clima & Estresse Hídrico | Pergunta 3 • Balanço Hídrico (`pr - ET`), VPD, Secas 2007/2010/2012 × ICA | `[AGUARDANDO FASE 4]` (séries temporais climáticas e correlação déficit hídrico × incremento) |
-| 4 | `[AGUARDANDO FASE 4]` — Sobrevivência & Safras | Pergunta 4 • Taxa de Sobrevivência (%), Mortalidade por Idade e `Ano_Plantio` | `[AGUARDANDO FASE 4]` (comparação entre safras na mesma idade biológica e 1ª vs. 2ª rotação) |
-| 5 | `[AGUARDANDO FASE 4]` — Prognose ML & Colheita Tática | Pergunta 5 • Realizado × Previsto, Prioridade de Colheita, Simulação Climática | `[AGUARDANDO FASE 4]` (auditoria de resíduos `Fato_Prognose` e ranking tático de talhões) |
+| 1 | `p01_estoque_geografico.py` — **Estoque & Mapa Geográfico** | Q1 • Volume Médio/ha, Área Basal Média, Altura Dominante (`hd`), Parcelas/Talhões | Mapa interativo `Scattermap` (`carto-positron`, Virginópolis/MG), ranking horizontal por Projeto/MG, distribuição diamétrica `DAP × AltObs` (`Fato_Inventario_Fuste`) e drill-down `Projeto → Talhão → Parcela` exportável em CSV. |
+| 2 | `p02_crescimento_ica_ima.py` — **Dinâmica de Crescimento (`ICA × IMA`)** | Q2 • IMA Médio (`t2`), ICA Médio (`t1→t2`), Cruzamento Técnico, Pares Pós-Pico (`ICA < IMA`) | Curvas duplas `ICA × IMA` por idade biológica (`vw_curvas_ica_ima`) com anotação do ponto ótimo de corte, comparativo multi-clone/espaçamento (até 5 clones) e box/violin `1ª vs. 2ª Rotação` por faixa etária. |
+| 3 | `p03_clima_resiliencia.py` — **Monitoramento Agroclimático (`BR-DWGD`)** | Q3 • Precipitação Anual, Evapotranspiração (`ET`), Balanço Hídrico Médio (`pr − ET`), VPD Médio | Série temporal 2006–2012 em 2 subplots sincronizados (`pr` vs. `ET` + barras divergentes de saldo hídrico destacando 2007/2010/2012), resposta fisiológica `BH/VPD × ICA` e mapa espacial de aridez por projeto. |
+| 4 | `p04_sobrevivencia_safras.py` — **Sobrevivência, Fuste e Safras** | Q4 • Sobrevivência Média, Densidade Média (`nha`), Fustes Normais + Dom. (`N+D`), Sobrevivência por Rotação | Curva de mortalidade (`nha` e sobrevivência por idade, `ROT=1` vs. `ROT=2`), barras empilhadas 100% dos códigos sanitários de fuste (`N/D/F/M/Q/B`) e coortes por `Ano_Plantio` aos 36, 60 e 72 meses. |
+| 5 | `p05_auditoria_ml.py` — **Auditoria Científica dos Modelos (ML)** | Q5 • `RMSE%` Campeão (`7,77%`), `R²` (`0,9708`), Viés Médio `MBE`, Ganho Climático (`-0,61 p.p.`) | Heatmap 9×7 das 63 configurações (`GroupKFold`), ganho climático vs. `Clutter`, gráfico de aderência `Realizado × Previsto` e resíduos (`erro_pct`) sobre os `3.262` pares OOF (`Fato_Prognose`), e *Permutation Importance* Top 15. |
+| 6 | `p06_colheita_simulacao.py` — **Colheita Tática & Simulador Climático** | Q5 • Estoque Atual Médio, Estoque Projetado (`+12m`), Ganho Líquido Esperado, Corte Prioritário (`%`) | Seletor de regime climático (`Clima Normal`, `Seca Severa (P10)`, `Chuvoso (P90)`), matriz tática em quadrantes (`idade_alvo × (ICA − IMA)`), mapa de prioridade de colheita, comparativo de cenários e plano operacional exportável em CSV. |
+
+### 5.1 Diretrizes de UI/UX e Engenharia da Interface
+
+- **Identidade visual orientada a dados (*Light-first* cartográfico):** adoção de fundo off-white mineral (`#F6F7F5`), superfícies neutras (`#FFFFFF`) e acento técnico contido (`#0F5132`), sincronizados via `.streamlit/config.toml` e `dashboards/core/theme.py`, reservando a cor às camadas analíticas (escalas acessíveis para daltonismo e mapas MapLibre `carto-positron` via `scatter_map`).
+- **Hierarquia acima da dobra e linhagem sob demanda:** cabeçalho compacto (`render_page_header`) com 4 KPIs principais por painel e metadados técnicos do DW (`Fato_*`, `Dim_*`, `read_only=True`) encapsulados em `st.popover("Linhagem & Fontes")`, reduzindo ruído cognitivo para o gestor.
+- **Padronização PT-BR e tipografia tabular:** formatação numérica brasileira centralizada (`dashboards/core/formatting.py` + `separators=",."` no Plotly) com `tabular-nums` (`IBM Plex Sans` / `IBM Plex Mono`).
+- **Governança transparente de filtros:** barra superior de chips de filtros ativos com limpeza rápida (`render_active_filters_bar`), filtros secundários agrupados na sidebar (`st.pills` para Rotação e Ciclo em `st.expander`) e declaração explícita de escopo (`render_scope_note`) nas páginas com escopo diferenciado (P3, P5 e P6).
+- **Resiliência a estados vazios:** tratamento defensivo de `NaN`/`None` nas consultas SQL (`core/queries.py`, `core/chart_queries.py`) e componente padronizado de estado vazio (`render_empty_state`) com botão direto de reset.
 
 ---
 
@@ -231,8 +238,8 @@ A projeção de horizonte **`+12 meses`** gerada pelo modelo campeão **`hist_gr
 |---|---|---|
 | Arquitetura final documentada (com justificativa de mudanças) | Concluído | Seção 2 deste relatório e `README.md` |
 | Data Warehouse carregado e validado | Concluído (`Fato_Prognose` com 8.698 reg., 0 órfãos) | `dw/schema.sql`, `dw/validate_dw.py`, `dw/bi_florestal.duckdb` |
-| Mínimo de 5 dashboards respondendo às KPIs da Etapa 1 | `[AGUARDANDO FASE 4]` | `dashboards/` (Streamlit + Plotly) |
-| Análise temporal, categórica, tendências, geográfica, filtros e agregações | `[AGUARDANDO FASE 4]` | `dashboards/` + `Dim_Localizacao` (`Lat/Lon`) |
+| Mínimo de 5 dashboards respondendo às KPIs da Etapa 1 | Concluído (6 dashboards implementados) | `dashboards/app.py`, `dashboards/pages/p01..p06` |
+| Análise temporal, categórica, tendências, geográfica, filtros e agregações | Concluído | `dashboards/` + `Dim_Localizacao` (`Lat/Lon`) |
 | Análise dos principais resultados obtidos | Concluído (Descritivo + ML + Prognose) | Seções 4 e 6 deste relatório |
-| Apresentação estruturada + demonstração na ferramenta de BI | Slides com ML prontos; print/comando Streamlit `[AGUARDANDO FASE 4]` | `apresentacoes/apresentacao_etapa3.html` + Streamlit |
+| Apresentação estruturada + demonstração na ferramenta de BI | Concluído (`streamlit run dashboards/app.py`) | `apresentacoes/apresentacao_etapa3.html` + `dashboards/` |
 | Repositório organizado (`dados/`, `docs/`, `etl/`, `dw/`, `dashboards/`, `apresentacoes/`, `referencias/`, `README.md`) | Concluído | Estrutura validada na raiz do projeto |

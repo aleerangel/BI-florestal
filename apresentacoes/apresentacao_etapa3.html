@@ -558,18 +558,19 @@
       <div class="content">
         <table>
           <thead>
-            <tr><th>#</th><th>Painel (<code>dashboards/</code>)</th><th>KPIs / Pergunta Atendida</th><th>Análises Contempladas</th></tr>
+            <tr><th>#</th><th>Painel (<code>dashboards/pages/</code>)</th><th>KPIs / Pergunta Atendida</th><th>Análises Contempladas</th></tr>
           </thead>
           <tbody>
-            <tr><td>1</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Estoque &amp; Mapa</td><td>Q1 • Volume/ha, Área Basal, DAP</td><td>Geográfica (<code>Lat/Lon</code>), categórica, agregações</td></tr>
-            <tr><td>2</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Crescimento (ICA × IMA)</td><td>Q2 • IMA, ICA, Ponto Técnico de Corte</td><td>Curvas etárias, comparação de clones e rotações</td></tr>
-            <tr><td>3</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Clima &amp; Estresse Hídrico</td><td>Q3 • Balanço Hídrico, VPD, Secas × ICA</td><td>Temporal mensal/anual, tendências e correlação</td></tr>
-            <tr><td>4</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Sobrevivência &amp; Safras</td><td>Q4 • Sobrevivência (%), Mortalidade</td><td>Comparação entre safras (<code>Ano_Plantio</code>) e rotações</td></tr>
-            <tr><td>5</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Prognose ML &amp; Colheita</td><td>Q5 • Realizado × Previsto, Prioridade</td><td>Auditoria de resíduos e simulação climática</td></tr>
+            <tr><td>1</td><td><code>p01_estoque_geografico.py</code></td><td>Q1 • Volume/ha, Área Basal, <code>hd</code></td><td>Mapa <code>carto-positron</code>, DAP × AltObs, drill-down CSV</td></tr>
+            <tr><td>2</td><td><code>p02_crescimento_ica_ima.py</code></td><td>Q2 • IMA, ICA, Ponto de Corte</td><td>Curvas etárias, até 5 clones MG, 1ª vs. 2ª Rotação</td></tr>
+            <tr><td>3</td><td><code>p03_clima_resiliencia.py</code></td><td>Q3 • Precipitação, ET, BH, VPD</td><td>Subplots sincronizados, seca × ICA, mapa de aridez</td></tr>
+            <tr><td>4</td><td><code>p04_sobrevivencia_safras.py</code></td><td>Q4 • Sobrevivência (%), <code>nha</code>, N+D</td><td>Mortalidade, fustes <code>N/D/F/M/Q/B</code> e coortes <code>Ano_Plantio</code></td></tr>
+            <tr><td>5</td><td><code>p05_auditoria_ml.py</code></td><td>Q5 • <code>RMSE%</code>, <code>R²</code>, <code>MBE</code>, Ganho Clima</td><td>Heatmap 9×7, aderência/resíduos OOF, Top 15 features</td></tr>
+            <tr><td>6</td><td><code>p06_colheita_simulacao.py</code></td><td>Q5 • Estoque +12m, Corte Prioritário</td><td>Matriz tática, mapa, simulador 3 regimes e CSV</td></tr>
           </tbody>
         </table>
         <div class="card">
-          <strong>Interatividade transversal:</strong> filtros combinados por <code>Ano_IFC</code>, <code>PROJETO</code>, <code>ROT</code>, <code>CICLO</code>, <code>MG</code> e <code>ESPACAMENTO</code>, com drill-down de Projeto → Talhão → Parcela diretamente sobre o DuckDB.
+          <strong>UI/UX &amp; Governança:</strong> tema <em>light-first</em> cartográfico, tipografia tabular PT-BR, chips de filtros ativos com reset rápido e linhagem do DW sob demanda (<code>st.popover</code>).
         </div>
       </div>
       <div class="slide-footer">
@@ -668,7 +669,7 @@
       </div>
       <div class="content">
         <div class="highlight">
-          <strong>Comando de execução local:</strong> <span class="pending">[AGUARDANDO FASE 4]</span> (ex.: <code>streamlit run dashboards/app.py</code>)
+          <strong>Comando de execução local:</strong> <code>streamlit run dashboards/app.py</code>
         </div>
         <div class="grid-2">
           <div class="card">

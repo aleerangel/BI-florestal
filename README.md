@@ -65,7 +65,8 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 4. **Camada Analítica e Preditiva (`ML → BI`):**
    - **Machine Learning (`ml/`):** benchmark de **7 cenários × 9 modelos** (`63` configurações) utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework), com fundamentação em [`referencias/fundamentacao_modelos_prognose.md`](referencias/fundamentacao_modelos_prognose.md).
    - **Integração Preditiva (`Fato_Prognose`):** projeções *out-of-fold*, estoque futuro, prioridade de colheita e simulação climática gravados diretamente no DuckDB.
-   - **Dashboards Interativos (`dashboards/` — `Streamlit + Plotly`):** camada de BI conectada diretamente ao DuckDB (≥ 5 painéis cobrindo estoque, mapa geográfico, curvas ICA × IMA, clima/secas, sobrevivência entre safras e prognose ML).
+   - **Dashboards Interativos (`dashboards/` — `Streamlit + Plotly`):** camada de BI conectada diretamente ao DuckDB (`read_only=True`), composta por **6 painéis multipágina** (`p01_estoque_geografico.py` a `p06_colheita_simulacao.py`) cobrindo estoque e mapa geográfico, curvas ICA × IMA, monitoramento agroclimático (BR-DWGD), sobrevivência/qualidade de fuste/safras, auditoria científica de ML e planejamento tático de colheita com simulador climático.
+     - **Interface e Usabilidade:** Design System *light-first* cartográfico (`.streamlit/config.toml` e `dashboards/core/theme.py`), tipografia tabular PT-BR (`formatting.py`), filtros globais persistentes com barra de chips ativos (`filters.py`), linhagem técnica sob demanda (`st.popover`) e tratamento defensivo de estados vazios.
 
 > **Nota sobre a evolução arquitetural:** em relação à proposta inicial da Etapa 1 (`PostgreSQL` + `Power BI`), a arquitetura final consolidou-se em **`DuckDB` + `experimental-ml-framework` + `Streamlit/Plotly`**, garantindo 100% de reprodutibilidade local/multiplataforma, zero configuração de servidor e integração nativa entre BI descritivo e simulação preditiva. Os detalhes estão documentados em [`docs/relatorio_etapa3_resultados.md`](docs/relatorio_etapa3_resultados.md).
 
@@ -130,8 +131,25 @@ BI-florestal/
 │   ├── 06_executar_experimentos.py         # Benchmark completo (63 configs × 5 dobras = 315 ajustes)
 │   ├── 07_analise_estatistica_campeao.py   # Holm-Bonferroni, fronteira de Pareto e seleção do campeão
 │   └── 08_gerar_fato_prognose.py           # Permutation importance + carga de Fato_Prognose no DuckDB
+├── .streamlit/
+│   └── config.toml                         # Tema light-first cartográfico do Streamlit
 ├── dashboards/
-│   └── [AGUARDANDO FASE 4]                 # Aplicação Streamlit + Plotly (≥ 5 dashboards conectados ao DuckDB)
+│   ├── app.py                              # Entrypoint multipágina (st.navigation) e sidebar global
+│   ├── core/
+│   │   ├── db.py                           # Acesso read_only=True ao DuckDB e artefatos de ML
+│   │   ├── theme.py                        # Design System, paleta acessível e layout Plotly PT-BR
+│   │   ├── formatting.py                   # Formatação numérica PT-BR e nomes legíveis de ML
+│   │   ├── filters.py                      # Filtros globais na sidebar (multiselect, pills, slider)
+│   │   ├── components.py                   # Cabeçalho com popover de linhagem, KPIs, chips e empty state
+│   │   ├── queries.py                      # Consultas SQL analíticas (KPIs e agregações DuckDB)
+│   │   └── chart_queries.py                # Consultas SQL específicas das visualizações Plotly
+│   └── pages/
+│       ├── p01_estoque_geografico.py       # Dashboard 1: Estoque & Mapa Geográfico (Virginópolis/MG)
+│       ├── p02_crescimento_ica_ima.py      # Dashboard 2: Dinâmica de Crescimento e Corte (ICA × IMA)
+│       ├── p03_clima_resiliencia.py        # Dashboard 3: Monitoramento Agroclimático (BR-DWGD)
+│       ├── p04_sobrevivencia_safras.py     # Dashboard 4: Sobrevivência, Fuste (N/D/F/M/Q/B) e Safras
+│       ├── p05_auditoria_ml.py             # Dashboard 5: Auditoria Científica dos Modelos (ML)
+│       └── p06_colheita_simulacao.py       # Dashboard 6: Colheita Tática (+12m) & Simulador Climático
 ├── apresentacoes/
 │   ├── apresentacao_etapa2.html            # Slides da apresentação da Etapa 2 (ETL & DW)
 │   └── apresentacao_etapa3.html            # Slides da defesa final (Etapa 3 • HTML/PDF)
@@ -199,7 +217,7 @@ BI-florestal/
 
 7. **Iniciar os dashboards interativos (Streamlit + Plotly):**
    ```bash
-   # [AGUARDANDO FASE 4]: comando final para iniciar a aplicação (ex.: streamlit run dashboards/app.py)
+   streamlit run dashboards/app.py
    ```
 
 ---
@@ -211,6 +229,6 @@ BI-florestal/
 - [x] **Modelo multidimensional implementado** (Constelação de Fatos: 6 dimensões + 5 fatos + 2 views em `dw/schema.sql`)
 - [x] **Processo de ETL reexecutável em Python + auditoria pós-carga** (`etl/`, `dw/validate_dw.py`, `docs/relatorio_etl.md`)
 - [x] **Benchmark de ML e camada preditiva (`Fato_Prognose`) carregada** (`ml/05..08`, `8.698` registros, `hist_gradient_boosting` campeão com `RMSE% = 7,77%`, `R² = 0,9708`)
-- [ ] **Mínimo de 5 dashboards interativos respondendo às KPIs** (`dashboards/` — `[AGUARDANDO FASE 4]`)
+- [x] **Mínimo de 5 dashboards interativos respondendo às KPIs** (`dashboards/app.py` + `pages/p01`..`p06`: 6 dashboards completos com filtros, mapa, séries temporais e simulação)
 - [x] **Organização de pastas exigida no GitHub** (`dados/`, `docs/`, `etl/`, `dw/`, `ml/`, `dashboards/`, `apresentacoes/`, `referencias/`, `README.md`)
 - [x] **Documentação final e slides da Etapa 3** (`docs/relatorio_etapa3_resultados.md`, `apresentacoes/apresentacao_etapa3.html`)
