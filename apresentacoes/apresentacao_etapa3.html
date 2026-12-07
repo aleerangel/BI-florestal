@@ -561,12 +561,12 @@
             <tr><th>#</th><th>Painel (<code>dashboards/pages/</code>)</th><th>KPIs / Pergunta Atendida</th><th>Análises Contempladas</th></tr>
           </thead>
           <tbody>
-            <tr><td>1</td><td><code>p01_estoque_geografico.py</code></td><td>Q1 • Volume/ha, Área Basal, <code>hd</code></td><td>Mapa <code>carto-positron</code>, DAP × AltObs, drill-down CSV</td></tr>
-            <tr><td>2</td><td><code>p02_crescimento_ica_ima.py</code></td><td>Q2 • IMA, ICA, Ponto de Corte</td><td>Curvas etárias, até 5 clones MG, 1ª vs. 2ª Rotação</td></tr>
-            <tr><td>3</td><td><code>p03_clima_resiliencia.py</code></td><td>Q3 • Precipitação, ET, BH, VPD</td><td>Subplots sincronizados, seca × ICA, mapa de aridez</td></tr>
-            <tr><td>4</td><td><code>p04_sobrevivencia_safras.py</code></td><td>Q4 • Sobrevivência (%), <code>nha</code>, N+D</td><td>Mortalidade, fustes <code>N/D/F/M/Q/B</code> e coortes <code>Ano_Plantio</code></td></tr>
-            <tr><td>5</td><td><code>p05_auditoria_ml.py</code></td><td>Q5 • <code>RMSE%</code>, <code>R²</code>, <code>MBE</code>, Ganho Clima</td><td>Heatmap 9×7, aderência/resíduos OOF, Top 15 features</td></tr>
-            <tr><td>6</td><td><code>p06_colheita_simulacao.py</code></td><td>Q5 • Estoque +12m, Corte Prioritário</td><td>Matriz tática, mapa, simulador 3 regimes e CSV</td></tr>
+            <tr><td>1</td><td><code>p01_estoque_geografico.py</code></td><td>Q1 • 227,10 m³/ha, 19,72 m²/ha, <code>hd</code> 24,78 m</td><td>Mapa <code>carto-positron</code>, DAP (2 cm) × AltObs, drill-down CSV</td></tr>
+            <tr><td>2</td><td><code>p02_crescimento_ica_ima.py</code></td><td>Q2 • IMA, ICA, Cruzamento, % Pós-Pico</td><td>Curvas etárias + Vol/ha, Top 5 MG/Esp., boxplot 1ª vs. 2ª Rot.</td></tr>
+            <tr><td>3</td><td><code>p03_clima_resiliencia.py</code></td><td>Q3 • Precip., ET, BH, Anos Seca, VPD</td><td>Subplots sincronizados (Anual/Mensal), BH/VPD × ICA, mapa</td></tr>
+            <tr><td>4</td><td><code>p04_sobrevivencia_safras.py</code></td><td>Q4 • Sobrev. 91,12%, 1.017 árv/ha, N+D</td><td>Mortalidade P25–P75, fustes <code>N/D/B/Q/M/F</code> e coortes <code>Ano_Plantio</code></td></tr>
+            <tr><td>5</td><td><code>p05_auditoria_ml.py</code></td><td>Q5 • 7,77%, R² 0,9708, -1,54 p.p. Clutter</td><td>Heatmap 9×7, aderência/resíduos OOF reativos, Top 15 features</td></tr>
+            <tr><td>6</td><td><code>p06_colheita_simulacao.py</code></td><td>Q5 • Estoque +12m, Ganho, % Corte</td><td>Matriz quadrantes, mapa, simulador 3 regimes e plano CSV</td></tr>
           </tbody>
         </table>
         <div class="card">
@@ -669,7 +669,7 @@
       </div>
       <div class="content">
         <div class="highlight">
-          <strong>Comando de execução local:</strong> <code>streamlit run dashboards/app.py</code>
+          <strong>Comando de execução local:</strong> <code>streamlit run dashboards/app.py</code> (acesso em <code>http://localhost:8501</code> • conexão DuckDB <code>read_only=True</code>)
         </div>
         <div class="grid-2">
           <div class="card">

@@ -218,6 +218,7 @@ BI-florestal/
 7. **Iniciar os dashboards interativos (Streamlit + Plotly):**
    ```bash
    streamlit run dashboards/app.py
+   # ou: .venv/bin/streamlit run dashboards/app.py (acesso em http://localhost:8501)
    ```
 
 ---
