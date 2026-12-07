@@ -17,6 +17,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 DATA_PATH = RAIZ / "dados" / "processados" / "dataset_ml_prognose.csv"
 OUT_DIR = RAIZ / "dados" / "processados" / "eda"
 FIG_DIR = OUT_DIR / "figures"
+EXP_DIR = RAIZ / "dados" / "processados" / "ml_exp"
 
 # Colunas ignoradas: identificadores puros e alvos/desfechos futuros em t2 (anti-leakage)
 IGNORE_COLS: tuple[str, ...] = (
