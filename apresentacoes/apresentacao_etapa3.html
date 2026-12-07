@@ -302,7 +302,7 @@
         <div class="grid-3">
           <div class="kpi"><div class="val">6 Dim • 5 Fatos</div><div class="lbl">Constelação de Fatos (<code>0</code> chaves órfãs)</div></div>
           <div class="kpi"><div class="val">63 Configs</div><div class="lbl">7 cenários × 9 modelos (<code>315/315</code> dobras)</div></div>
-          <div class="kpi"><div class="val">7,61% | 0,972</div><div class="lbl"><code>RMSE%</code> e <code>R²</code> (<code>ridge_linear</code> campeão)</div></div>
+          <div class="kpi"><div class="val">7,77% | 0,971</div><div class="lbl"><code>RMSE%</code> e <code>R²</code> (<code>hist_gradient_boosting</code> campeão)</div></div>
         </div>
       </div>
       <div class="slide-footer">
@@ -482,30 +482,32 @@
       </div>
       <div class="content">
         <div class="grid-4">
-          <div class="kpi"><div class="val" style="font-size:22px;">ridge_linear</div><div class="lbl">Campeão (<code>florestal_climatico_calculadas</code>)</div></div>
-          <div class="kpi"><div class="val">7,61%</div><div class="lbl"><code>RMSE%</code> CV (<code>7,67%</code> OOF • -1,81 p.p. vs Clutter)</div></div>
-          <div class="kpi"><div class="val">0,9719</div><div class="lbl"><code>R²</code> Fora da Amostra (<code>MAE = 13,99</code>)</div></div>
-          <div class="kpi"><div class="val">+0,04</div><div class="lbl">Viés <code>MBE</code> (m³/ha • virtualmente nulo)</div></div>
+          <div class="kpi"><div class="val" style="font-size:19px;">hist_gradient_boosting</div><div class="lbl">Campeão (<code>florestal_climatico_originais</code>)</div></div>
+          <div class="kpi"><div class="val">7,77%</div><div class="lbl"><code>RMSE%</code> CV (<code>7,84%</code> OOF • -1,54 p.p. vs Clutter)</div></div>
+          <div class="kpi"><div class="val">0,9708</div><div class="lbl"><code>R²</code> Fora da Amostra (<code>MAE = 14,07</code>)</div></div>
+          <div class="kpi"><div class="val">-0,05</div><div class="lbl">Viés <code>MBE</code> (m³/ha • virtualmente nulo)</div></div>
         </div>
         <div class="grid-2">
           <div class="card">
-            <h3>Comparativo de Modelos (Top 3 + Referência)</h3>
+            <h3>Comparativo de Modelos (Top 4 + Referência)</h3>
             <table>
               <thead><tr><th>Modelo / Cenário</th><th>RMSE%</th><th>R²</th><th>MBE</th></tr></thead>
               <tbody>
-                <tr><td>1º <code>ridge_linear</code> (Calculadas, 91)</td><td><strong>7,61%</strong></td><td><strong>0,9719</strong></td><td>+0,04</td></tr>
-                <tr><td>2º <code>hist_gradient_boosting</code> (Calc., 91)</td><td>7,67%</td><td>0,9715</td><td>-0,06</td></tr>
-                <tr><td>3º <code>hist_gradient_boosting</code> (Orig., 25)</td><td>7,71%</td><td>0,9713</td><td>+0,03</td></tr>
-                <tr><td>37º Ref. <code>clutter_log_ridge</code> (Cláss., 18)</td><td>9,43%</td><td>0,9571</td><td>-0,67</td></tr>
+                <tr><td>1º <code>hist_gradient_boosting</code> (Orig., 25)</td><td><strong>7,77%</strong></td><td><strong>0,9708</strong></td><td>-0,05</td></tr>
+                <tr><td>2º <code>hist_gradient_boosting</code> (Calc., 91)</td><td>7,78%</td><td>0,9707</td><td>-0,03</td></tr>
+                <tr><td>3º <code>extra_trees</code> (Calculadas, 91)</td><td>7,82%</td><td>0,9704</td><td>-0,19</td></tr>
+                <tr><td>4º <code>ridge_linear</code> (Calculadas, 91)</td><td>7,91%</td><td>0,9697</td><td>+0,01</td></tr>
+                <tr><td>Ref. <code>clutter_log_ridge</code> (Cláss., 18)</td><td>9,30%</td><td>0,9581</td><td>-1,17</td></tr>
               </tbody>
             </table>
           </div>
           <div class="card">
             <h3>Ganho Preditivo do Bloco Climático</h3>
             <ul>
-              <li><strong><code>ridge_linear</code>:</strong> <code>8,23%</code> (Clássico, 18) → <code>8,06%</code> (Clima Bruto, 25) → <strong><code>7,61%</code></strong> (FAO-56, 91) — ganho de <strong>-0,62 p.p.</strong></li>
-              <li><strong><code>hist_gradient_boosting</code>:</strong> <code>8,30%</code> → <code>7,71%</code> → <code>7,67%</code> (melhor <code>MAE = 13,77</code>).</li>
-              <li><strong>Top Features (Permutation):</strong> <code>volumeha1</code>, <code>ba1</code>, <code>invid2</code>, <code>indice_umidade</code>, <code>ln_volumeha1</code> e <code>u2_media</code>.</li>
+              <li><strong><code>hist_gradient_boosting</code>:</strong> <code>8,38%</code> (Clássico, 18) → <strong><code>7,77%</code></strong> (Clima Direto, 25) — redução de <strong>-0,61 p.p.</strong></li>
+              <li><strong>Empate técnico com Calculadas (91):</strong> <code>7,78%</code> e melhor <code>MAE = 13,93 m³/ha</code>.</li>
+              <li><strong>Ganho vs. Clutter clássico:</strong> <strong>-1,54 p.p.</strong> no <code>RMSE%</code> (<code>9,30% → 7,77%</code>).</li>
+              <li><strong>Dinâmico vs. Fixo:</strong> <code>top_15_intra_fold</code> (<code>8,31%</code>) superou <code>top_15_eda_fixo</code> (<code>8,32%</code>) sem <em>leakage</em>.</li>
             </ul>
           </div>
         </div>
@@ -526,19 +528,19 @@
         <div class="grid-3">
           <div class="card">
             <h3>1. Validação Out-of-Fold</h3>
-            <p><strong>3.262</strong> pares históricos (<code>Realizado × Previsto</code>) gravados em <code>Fato_Prognose</code> com <code>vol_previsto_medio = 263,32 m³/ha</code> e <code>erro_pct</code> para auditoria contínua.</p>
+            <p><strong>3.262</strong> pares históricos (<code>Realizado × Previsto</code>) gravados em <code>Fato_Prognose</code> com <code>erro_m3ha</code> e <code>erro_pct</code> para auditoria contínua.</p>
           </div>
           <div class="card">
             <h3>2. Prioridade de Colheita (+12m)</h3>
-            <p>No cenário <code>NORMAL</code> (<strong>1.812</strong> parcelas): <strong>928</strong> em <em>Corte Prioritário</em> (<code>407,6 m³/ha</code>), <strong>222</strong> em <em>Janela de Maturação</em> e <strong>662</strong> em <em>Crescimento</em>.</p>
+            <p>Classificação das <strong>1.812</strong> parcelas da carteira recente em <em>Corte Prioritário</em> (<code>ICA &lt; IMA</code>), <em>Janela de Maturação</em> e <em>Crescimento</em>. <span class="pending">[REEXEC. 08]</span></p>
           </div>
           <div class="card">
             <h3>3. Simulação Climática (3 Regimes)</h3>
-            <p><code>NORMAL</code> (<code>312,5</code>), <code>SECA_P10</code> (<code>315,3</code>) e <code>CHUVOSO_P90</code> (<code>309,6 m³/ha</code>) — com ressalva técnica sobre extrapolação aditiva do <code>ridge_linear</code> em extremos.</p>
+            <p>Projeção <code>+12m</code> sob <code>NORMAL</code>, <code>SECA_P10</code> e <code>CHUVOSO_P90</code> com o campeão não-linear <code>hist_gradient_boosting</code>. <span class="pending">[REEXEC. 08]</span></p>
           </div>
         </div>
         <div class="highlight">
-          <strong>Carga validada em <code>Fato_Prognose</code>:</strong> <strong>8.698</strong> registros vinculados a <strong>4</strong> cenários em <code>Dim_Cenario_Prognose</code> (<strong>0 chaves órfãs</strong>; sanitização de <code>CICLO=100000</code> em 5 linhas de <em>São Leonardo I</em>).
+          <strong>Estrutura validada em <code>Fato_Prognose</code>:</strong> <strong>8.698</strong> registros vinculados a <strong>4</strong> cenários em <code>Dim_Cenario_Prognose</code> (<strong>0 chaves órfãs</strong>; sanitização de <code>CICLO=100000</code> em 5 linhas de <em>São Leonardo I</em>).
         </div>
       </div>
       <div class="slide-footer">

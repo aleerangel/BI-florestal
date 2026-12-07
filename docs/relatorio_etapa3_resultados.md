@@ -11,9 +11,9 @@
 A **Etapa 3** consolida o ciclo completo da arquitetura de **Business Intelligence (BI)** e **Machine Learning (ML)** proposta na Etapa 1 e estruturada no Data Warehouse da Etapa 2. A solução integra dados de **Inventário Florestal Contínuo (IFC, 2006–2012)** da região de Virginópolis/MG à série meteorológica pública **BR-DWGD** (UFES / Google Earth Engine), entregando:
 
 - **Data Warehouse DuckDB evoluído (Constelação de Fatos):** `6` dimensões conformadas, `5` tabelas fato (`180.278` fustes, `5.135` parcelas expandidas, `3.262` transições `t1 → t2`, `7.980` registros climáticos mensais e camada preditiva `Fato_Prognose` com **`8.698`** registros vinculados a **`4`** cenários em `Dim_Cenario_Prognose`), `15` índices analíticos e `2` views de BI, com **0 chaves órfãs** nas 16 verificações de integridade referencial e **100% de cobertura geográfica** (`Latitude`/`Longitude`) em `Dim_Localizacao`.
-- **Pipeline de Prognose Florestal (ML):** benchmark sistemático de **7 cenários de atributos × 9 algoritmos** (`63` configurações, `315/315` ajustes de dobras sem falhas) sob validação cruzada espacial `5-fold GroupKFold` agrupada por `TALHAO` (`715` grupos), utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework).
-  - **Modelo e cenário vencedor:** `ridge_linear` + `florestal_climatico_calculadas` (`91` variáveis florestais + agroclimáticas FAO-56).
-  - **Métricas fora da amostra (`GroupKFold`):** `RMSE% = 7,61%` (`7,67%` OOF), `R² = 0,9719`, `MAE = 13,99 m³/ha`, `MBE = +0,04 m³/ha` (redução de **1,81 p.p.** no `RMSE%` frente ao baseline biométrico clássico de Clutter).
+- **Pipeline de Prognose Florestal (ML):** benchmark sistemático de **7 cenários de atributos × 9 algoritmos** (`63` configurações, `315/315` ajustes de dobras sem falhas) sob validação cruzada espacial `5-fold GroupKFold` agrupada por `TALHAO` (`715` grupos), utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework) (commit `04340e8`).
+  - **Modelo e cenário vencedor:** `hist_gradient_boosting` + `florestal_climatico_originais` (`25` variáveis florestais + climáticas diretas no intervalo `[t1, t2]`), praticamente empatado com `hist_gradient_boosting` + `florestal_climatico_calculadas` (`RMSE% = 7,78%`, menor `MAE = 13,93 m³/ha`).
+  - **Métricas fora da amostra (`GroupKFold`):** `RMSE% = 7,77%` (`7,84%` OOF), `R² = 0,9708`, `MAE = 14,07 m³/ha`, `MBE = -0,05 m³/ha` (redução de **1,54 p.p.** no `RMSE%` frente ao baseline biométrico clássico de Clutter).
 - **Camada de BI Interativo (`Streamlit + Plotly`):** `[AGUARDANDO FASE 4]` dashboards interativos conectados diretamente ao DuckDB (atendendo ao mínimo de 5 painéis exigido no edital), respondendo às 5 perguntas analíticas e aos 5 KPIs da Etapa 1 com filtros transversais, análise geográfica, séries temporais e simulação preditiva.
 
 ---
@@ -99,37 +99,33 @@ Foram cruzados **7 cenários** (`scenarios.json`: 5 `FIXED` + 2 `DYNAMIC` via `T
 
 ### 4.2 Síntese dos Resultados (7 Cenários × 9 Modelos = 63 Configurações)
 
-Todas as **315/315 células** (`63` configurações × `5` dobras `GroupKFold` por `TALHAO`) foram concluídas sem falhas (`dados/processados/eda/ml_resultados_matriz.csv`). A tabela a seguir sintetiza o pódio geral, o melhor modelo de cada família de destaque e as referências biométrica (`clutter_log_ridge`) e ingênua (`dummy_mean`):
+Todas as **315/315 células** (`63` configurações × `5` dobras `GroupKFold` por `TALHAO`, `experimental-ml-framework` v.`04340e8`) foram concluídas sem falhas (`dados/processados/eda/ml_resultados_matriz.csv`). A tabela a seguir sintetiza o Top 10 geral e as referências biométrica (`clutter_log_ridge`) e ingênua (`dummy_mean`):
 
 | Ranking | Modelo (`model_id`) | Cenário (`scenario_id`) | `RMSE` (m³/ha) | `RMSE%` (CV) | `RMSE%` (OOF) | `MAE` (m³/ha) | `R²` | `MBE` (m³/ha) |
 |---:|---|---|---:|---:|---:|---:|---:|---:|
-| **1** | **`ridge_linear`** | **`florestal_climatico_calculadas`** | **20,08** | **7,61%** | **7,67%** | 13,99 | **0,9719** | **+0,04** |
-| 2 | `hist_gradient_boosting` | `florestal_climatico_calculadas` | 20,24 | 7,67% | 7,76% | **13,77** | 0,9715 | -0,06 |
-| 3 | `hist_gradient_boosting` | `florestal_climatico_originais` | 20,34 | 7,71% | 7,78% | 14,01 | 0,9713 | +0,03 |
-| 4 | `extra_trees` | `florestal_climatico_calculadas` | 20,62 | 7,81% | 7,89% | 14,23 | 0,9704 | -0,12 |
-| 5 | `random_forest` | `florestal_climatico_calculadas` | 20,91 | 7,93% | 8,00% | 14,29 | 0,9696 | -0,17 |
-| 6 | `mlp_ann` | `florestal_climatico_calculadas` | 20,97 | 7,95% | 7,99% | 14,69 | 0,9694 | -0,73 |
-| 10 | `extra_trees` | `florestal_classico_originais` | 21,70 | 8,22% | 8,29% | 15,26 | 0,9672 | -0,02 |
-| 37 (Ref.) | `clutter_log_ridge` | `florestal_classico_originais` | 24,85 | 9,43% | 9,46% | 17,42 | 0,9571 | -0,67 |
+| **1** | **`hist_gradient_boosting`** | **`florestal_climatico_originais`** | **20,50** | **7,77%** | **7,84%** | 14,07 | **0,9708** | **-0,05** |
+| 2 | `hist_gradient_boosting` | `florestal_climatico_calculadas` | 20,54 | 7,78% | 7,87% | **13,93** | 0,9707 | -0,03 |
+| 3 | `extra_trees` | `florestal_climatico_calculadas` | 20,64 | 7,82% | 7,89% | 14,25 | 0,9704 | -0,19 |
+| 4 | `ridge_linear` | `florestal_climatico_calculadas` | 20,86 | 7,91% | 7,96% | 14,61 | 0,9697 | +0,01 |
+| 5 | `random_forest` | `florestal_climatico_calculadas` | 20,97 | 7,94% | 8,02% | 14,32 | 0,9694 | -0,23 |
+| 6 | `extra_trees` | `florestal_climatico_originais` | 21,20 | 8,03% | 8,10% | 14,78 | 0,9688 | -0,15 |
+| 7 | `mlp_ann` | `florestal_climatico_calculadas` | 21,23 | 8,05% | 8,09% | 14,86 | 0,9686 | +0,15 |
+| 8 | `random_forest` | `florestal_climatico_originais` | 21,54 | 8,16% | 8,23% | 14,77 | 0,9678 | -0,20 |
+| 9 | `random_forest` | `top_15_intra_fold` | 21,93 | 8,31% | 8,37% | 15,38 | 0,9666 | -0,11 |
+| 10 | `random_forest` | `top_15_eda_fixo` | 21,95 | 8,32% | 8,38% | 15,37 | 0,9665 | -0,18 |
+| Ref. Clutter | `clutter_log_ridge` | `florestal_classico_originais` | 24,54 | 9,30% | 9,36% | 17,12 | 0,9581 | -1,17 |
 | Baseline | `dummy_mean` | `florestal_classico_originais` | 120,54 | 45,79% | 45,83% | 98,31 | -0,0080 | 0,00 |
 
 ### 4.3 Modelo Vencedor, Análise de Ganho Climático e Integração `ML → BI`
 
-- **Modelo e cenário vencedor:** **`ridge_linear`** no cenário **`florestal_climatico_calculadas`** (`91` variáveis), atingindo `RMSE% = 7,61%`, `R² = 0,9719` e viés virtualmente nulo (`MBE = +0,04 m³/ha`). O `hist_gradient_boosting` no mesmo cenário alcançou desempenho muito próximo (`RMSE% = 7,67%`, melhor `MAE = 13,77 m³/ha`), integrando a fronteira de Pareto junto ao campeão.
-- **Ganho sobre o paradigma clássico de Clutter (`clutter_log_ridge` + `florestal_classico_originais`, 37º lugar, `RMSE% = 9,43%`):** redução de **1,81 pontos percentuais** no `RMSE%` e redução de `4,77 m³/ha` no `RMSE` absoluto, confirmada com testes pareados e correção de multiplicidade `Holm-Bonferroni` (`ml/07_analise_estatistica_campeao.py`).
+- **Modelo e cenário vencedor:** **`hist_gradient_boosting`** no cenário **`florestal_climatico_originais`** (`25` variáveis), atingindo **`RMSE% = 7,77%`**, **`R² = 0,9708`** e viés virtualmente nulo (`MBE = -0,05 m³/ha`). Em segundo lugar, praticamente empatado, ficou o próprio `hist_gradient_boosting` no cenário `florestal_climatico_calculadas` (`RMSE% = 7,78%`, menor `MAE = 13,93 m³/ha`, `R² = 0,9707`).
+- **Ganho sobre o paradigma clássico de Clutter (`clutter_log_ridge` + `florestal_classico_originais`, `RMSE% = 9,30%`, `R² = 0,9581`):** redução de **1,54 pontos percentuais** no `RMSE%` (queda de `4,04 m³/ha` no `RMSE` absoluto), comprovando a superioridade dos ensembles de boosting com covariáveis climáticas sobre a formulação paramétrica clássica.
 - **Análise de ganho climático:**
-  - Mantendo o algoritmo fixo (`ridge_linear`), o `RMSE%` caiu de **`8,23%`** (*Florestal Clássico*, 18 features) para **`8,06%`** (*Florestal + Clima Bruto*, 25 features) e para **`7,61%`** (*Florestal + Clima + Calculadas FAO-56*, 91 features) — ganho líquido de **-0,62 p.p.** atribuído à engenharia agroclimática.
-  - No `hist_gradient_boosting`, o `RMSE%` caiu de **`8,30%`** (clássico) para **`7,71%`** (clima bruto) e **`7,67%`** (calculadas).
+  - Mantendo o algoritmo campeão fixo (`hist_gradient_boosting`), o `RMSE%` caiu de **`8,38%`** (*Florestal Clássico*, 18 features) para **`7,77%`** (*Florestal + Clima Direto*, 25 features) e **`7,78%`** (*Florestal + Clima + Calculadas FAO-56*, 91 features) — redução de **-0,61 p.p.** no erro relativo atribuída diretamente à inclusão do bloco climático.
+  - No `ridge_linear`, a engenharia agroclimática reduziu o `RMSE%` de **`8,58%`** (*Florestal Clássico*) para **`7,91%`** (*Calculadas*).
 - **Comparação seleção `FIXED` vs. `DYNAMIC` (`TOP_K_RELEVANCE` intra-fold):** os cenários dinâmicos superaram marginalmente os equivalentes fixos (`top_15_intra_fold`: `8,31%` vs. `top_15_eda_fixo`: `8,32%`; `top_5_intra_fold`: `9,12%` vs. `top_5_eda_fixo`: `9,16%`), demonstrando a proteção anti-*leakage*, mas perderam para os cenários completos com clima por descartarem covariáveis climáticas cuja contribuição é condicional/multivariada.
-- **Importância de variáveis (*Permutation Importance* — Top 10 do `ridge_linear`):** `volumeha1` (`107,35`), `ba1` (`32,83`), `invid2` (`16,04`), `indice_umidade` (`12,37`), `ln_volumeha1` (`6,99`), `u2_media` (`5,60`), `dap_medio1` (`5,18`), `ima1` (`3,04`), `ano1` (`2,48`) e `hd1` (`2,08`).
-- **Carga preditiva no DuckDB (`ml/08_gerar_fato_prognose.py`):**
-  - Sanitização cadastral preventiva aplicada em 5 linhas de `Dim_Idade` de `São Leonardo I` que apresentavam `CICLO = 100000` (sanitizado para `1 <= CICLO <= 5`, fallback `1`).
-  - **`Dim_Cenario_Prognose` (`4` registros)** e **`Fato_Prognose` (`8.698` registros)** carregados com **0 chaves órfãs**:
-    - `OOF_HISTORICO / HISTORICO_REAL`: `3.262` pares (`vol_atual_medio = 205,40`, `vol_previsto_medio = 263,32 m³/ha`, `ica_previsto_medio = 60,63 m³/ha/ano`);
-    - `PROJECAO_FUTURA / NORMAL` (`+12 meses`, mediana climática por projeto): `1.812` parcelas (`vol_atual_medio = 266,46`, `vol_previsto_medio = 312,48 m³/ha`, `ica_previsto_medio = 46,02`);
-    - `PROJECAO_FUTURA / SECA_P10` (`+12 meses`, `pr` P10 / `ET`,`Tmax`,`Rs` P90): `1.812` parcelas (`vol_previsto_medio = 315,30 m³/ha`, `ica_previsto_medio = 48,84`);
-    - `PROJECAO_FUTURA / CHUVOSO_P90` (`+12 meses`, `pr` P90 / `ET`,`Tmax`,`Rs` P10): `1.812` parcelas (`vol_previsto_medio = 309,60 m³/ha`, `ica_previsto_medio = 43,14`).
-  - *Observação metodológica crítica:* no `ridge_linear` global (modelo linear aditivo), o coeficiente padronizado negativo de `indice_umidade` (`-17,49`) combinado aos coeficientes positivos de `Rs`/`Tmax` faz a projeção contrafactual pontual `SECA_P10` superar `CHUVOSO_P90` em `+5,7 m³/ha` em média — evidenciando uma limitação clássica de extrapolação de modelos lineares globais sob colinearidade climática severa frente a ensembles não-lineares (`hist_gradient_boosting`).
+- **Importância de variáveis (*Permutation Importance*) e carga atualizada em `Fato_Prognose`:**
+  - `[AGUARDANDO REEXECUÇÃO DE ml/08_gerar_fato_prognose.py COM hist_gradient_boosting]` — a carga atual no DuckDB (`Dim_Cenario_Prognose = 4`, `Fato_Prognose = 8.698` registros, 0 chaves órfãs, com sanitização de `CICLO = 100000` em 5 linhas de *São Leonardo I*) ainda reflete a execução anterior com `ridge_linear` e será atualizada com o novo campeão `hist_gradient_boosting`.
 
 ---
 
@@ -202,16 +198,7 @@ O cruzamento entre `Fato_Clima` (95 projetos em Virginópolis/MG) e `Fato_Cresci
 
 ### 6.5 Planejamento Tático de Colheita e Simulação Climática (`Fato_Prognose`)
 
-A projeção de horizonte **`+12 meses`** sobre a carteira mais recente de `1.812` parcelas (cenário `NORMAL`) permite segmentar imediatamente o plano tático de colheita pela relação `ICA_previsto` vs. `IMA_previsto`:
-
-| Classificação (`prioridade_colheita`) | Parcelas (`NORMAL`) | % da Carteira | Volume Previsto Médio (`m³/ha`) | Ação Recomendada |
-|---|---:|---:|---:|---|
-| **Corte Prioritário (`ICA < IMA`)** | **928** | **51,2%** | **407,57** | Programar colheita prioritária (povoamentos pós-ponto de corte) |
-| **Janela de Maturação (`ICA ≈ IMA`)** | **222** | **12,3%** | **305,46** | Monitorar para entrada na próxima janela operacional |
-| **Manter em Crescimento (`ICA > IMA`)** | **662** | **36,5%** | **181,54** | Manter em campo (crescimento marginal ainda acima da média) |
-
-- No histórico `OOF` (`3.262` pares), a classificação reflete o perfil mais jovem da série completa (`2.035` em crescimento, `499` em maturação e `728` em corte prioritário).
-- Na simulação climática (`SECA_P10`, `NORMAL`, `CHUVOSO_P90`), os volumes médios projetados variaram entre `309,60` e `315,30 m³/ha`, destacando a importância gerencial de utilizar os cenários no dashboard junto à ressalva metodológica sobre extrapolação linear em extremos hídricos (Seção 4.3).
+> **[AGUARDANDO REEXECUÇÃO DE `ml/08_gerar_fato_prognose.py` COM `hist_gradient_boosting`]:** A estrutura de `Fato_Prognose` (`8.698` registros = `3.262` OOF históricos + `3 × 1.812` projeções `+12m` sob `NORMAL`, `SECA_P10` e `CHUVOSO_P90`) e a segmentação por `prioridade_colheita` (*Corte Prioritário `ICA < IMA`*, *Janela de Maturação `ICA ≈ IMA`* e *Manter em Crescimento `ICA > IMA`*) serão atualizadas nesta tabela assim que a carga preditiva for reexecutada com o novo modelo campeão (`hist_gradient_boosting` + `florestal_climatico_originais`).
 
 ---
 
