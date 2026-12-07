@@ -2,13 +2,35 @@
 
 from __future__ import annotations
 
+import math
+from typing import Any
+
 import pandas as pd
 
 from dashboards.core.db import load_champion_info, load_ml_matrix, query_df
 from dashboards.core.filters import GlobalFilters, build_where_clause
 
 
-def get_p1_kpis(filters: GlobalFilters) -> dict[str, float | int]:
+def _safe_float(val: Any) -> float | None:
+    """Converte valor numérico para float ou retorna None quando nulo/NaN."""
+    if val is None:
+        return None
+    if isinstance(val, float) and math.isnan(val):
+        return None
+    if pd.isna(val):
+        return None
+    return float(val)
+
+
+def _safe_int(val: Any) -> int | None:
+    """Converte valor numérico para int de forma segura contra NaN/None."""
+    num = _safe_float(val)
+    if num is None:
+        return None
+    return int(round(num))
+
+
+def get_p1_kpis(filters: GlobalFilters) -> dict[str, float | int | None]:
     """KPIs de estoque madeireiro a partir de Fato_Inventario_Parcela."""
     where_sql, params = build_where_clause(filters)
     df = query_df(
@@ -32,17 +54,17 @@ def get_p1_kpis(filters: GlobalFilters) -> dict[str, float | int]:
     )
     row = df.iloc[0]
     return {
-        "n_parcelas": int(row["n_parcelas"] or 0),
-        "n_talhoes": int(row["n_talhoes"] or 0),
-        "n_projetos": int(row["n_projetos"] or 0),
-        "n_fustes_vivos": int(row["n_fustes_vivos"] or 0),
-        "volumeha_medio": float(row["volumeha_medio"] or 0.0),
-        "ba_ha_medio": float(row["ba_ha_medio"] or 0.0),
-        "hd_medio": float(row["hd_medio"] or 0.0),
+        "n_parcelas": _safe_int(row["n_parcelas"]) or 0,
+        "n_talhoes": _safe_int(row["n_talhoes"]) or 0,
+        "n_projetos": _safe_int(row["n_projetos"]) or 0,
+        "n_fustes_vivos": _safe_int(row["n_fustes_vivos"]) or 0,
+        "volumeha_medio": _safe_float(row["volumeha_medio"]),
+        "ba_ha_medio": _safe_float(row["ba_ha_medio"]),
+        "hd_medio": _safe_float(row["hd_medio"]),
     }
 
 
-def get_p2_kpis(filters: GlobalFilters) -> dict[str, float | int | str]:
+def get_p2_kpis(filters: GlobalFilters) -> dict[str, float | int | str | None]:
     """KPIs de crescimento (ICA x IMA) a partir de Fato_Crescimento_Parcela."""
     where_sql, params = build_where_clause(filters)
     df = query_df(
@@ -79,24 +101,28 @@ def get_p2_kpis(filters: GlobalFilters) -> dict[str, float | int | str]:
         """,
         params,
     )
-    cruzamento = "N/D"
+    cruzamento: str | None = None
+    cruzamento_anos: int | None = None
     if not curva.empty:
         pos = curva[curva["ica"] <= curva["ima"]]
         if not pos.empty:
-            ano_c = int(pos.iloc[0]["idade_anos"])
-            cruzamento = f"~{ano_c} anos ({ano_c * 12}m)"
+            ano_c = _safe_int(pos.iloc[0]["idade_anos"])
+            if ano_c is not None:
+                cruzamento_anos = ano_c
+                cruzamento = f"~{ano_c} anos ({ano_c * 12}m)"
 
     row = df.iloc[0]
     return {
-        "n_pares": int(row["n_pares"] or 0),
-        "ima_medio": float(row["ima_medio"] or 0.0),
-        "ica_medio": float(row["ica_medio"] or 0.0),
-        "pct_pos_pico": float(row["pct_pos_pico"] or 0.0),
+        "n_pares": _safe_int(row["n_pares"]) or 0,
+        "ima_medio": _safe_float(row["ima_medio"]),
+        "ica_medio": _safe_float(row["ica_medio"]),
+        "pct_pos_pico": _safe_float(row["pct_pos_pico"]),
         "cruzamento": cruzamento,
+        "cruzamento_anos": cruzamento_anos,
     }
 
 
-def get_p3_kpis(filters: GlobalFilters) -> dict[str, float | int]:
+def get_p3_kpis(filters: GlobalFilters) -> dict[str, float | int | None]:
     """KPIs agroclimáticos a partir de Fato_Clima e Fato_Crescimento_Parcela."""
     where_cli, params_cli = build_where_clause(
         filters, tempo_alias="t", loc_alias="l", idade_alias=None, silv_alias=None, ano_col="Ano"
@@ -128,6 +154,7 @@ def get_p3_kpis(filters: GlobalFilters) -> dict[str, float | int]:
             GROUP BY Ano
         )
         SELECT
+            COUNT(*) AS n_anos_clima,
             ROUND(AVG(pr_m), 1) AS pr_anual_media,
             ROUND(AVG(et_m), 1) AS et_anual_media,
             ROUND(AVG(bal_m), 1) AS balanco_medio,
@@ -153,20 +180,22 @@ def get_p3_kpis(filters: GlobalFilters) -> dict[str, float | int]:
     row = df_cli.iloc[0]
     vpd_val = df_vpd.iloc[0]["vpd_medio"]
     return {
-        "pr_anual_media": float(row["pr_anual_media"] or 0.0),
-        "et_anual_media": float(row["et_anual_media"] or 0.0),
-        "balanco_medio": float(row["balanco_medio"] or 0.0),
-        "anos_seca": int(row["anos_seca"] or 0),
-        "vpd_medio": float(vpd_val if pd.notna(vpd_val) else 0.0),
+        "n_anos_clima": _safe_int(row["n_anos_clima"]) or 0,
+        "pr_anual_media": _safe_float(row["pr_anual_media"]),
+        "et_anual_media": _safe_float(row["et_anual_media"]),
+        "balanco_medio": _safe_float(row["balanco_medio"]),
+        "anos_seca": _safe_int(row["anos_seca"]),
+        "vpd_medio": _safe_float(vpd_val),
     }
 
 
-def get_p4_kpis(filters: GlobalFilters) -> dict[str, float | int]:
+def get_p4_kpis(filters: GlobalFilters) -> dict[str, float | int | None]:
     """KPIs de sobrevivência, densidade e qualidade de fuste."""
     where_sql, params = build_where_clause(filters)
     df = query_df(
         f"""
         SELECT
+            COUNT(*) AS n_parcelas,
             ROUND(AVG(p.sobrevivencia_cova_pct), 2) AS sobrev_media,
             ROUND(AVG(p.nha), 0) AS nha_medio,
             ROUND(100.0 * SUM(p.n_normal + p.n_dominante) / NULLIF(SUM(p.n_fustes_total), 0), 1) AS pct_nd,
@@ -184,12 +213,13 @@ def get_p4_kpis(filters: GlobalFilters) -> dict[str, float | int]:
     )
     row = df.iloc[0]
     return {
-        "sobrev_media": float(row["sobrev_media"] or 0.0),
-        "nha_medio": int(row["nha_medio"] or 0),
-        "pct_nd": float(row["pct_nd"] or 0.0),
-        "pct_perdas": float(row["pct_perdas"] or 0.0),
-        "sobrev_rot1": float(row["sobrev_rot1"] or 0.0),
-        "sobrev_rot2": float(row["sobrev_rot2"] or 0.0),
+        "n_parcelas": _safe_int(row["n_parcelas"]) or 0,
+        "sobrev_media": _safe_float(row["sobrev_media"]),
+        "nha_medio": _safe_int(row["nha_medio"]),
+        "pct_nd": _safe_float(row["pct_nd"]),
+        "pct_perdas": _safe_float(row["pct_perdas"]),
+        "sobrev_rot1": _safe_float(row["sobrev_rot1"]),
+        "sobrev_rot2": _safe_float(row["sobrev_rot2"]),
     }
 
 
@@ -224,12 +254,13 @@ def get_p5_kpis() -> dict[str, float | int | str]:
     }
 
 
-def get_p6_kpis(filters: GlobalFilters, cenario_clima: str) -> dict[str, float | int]:
-    """KPIs da carteira de projeção +12m em Fato_Prognose."""
+def get_p6_kpis(filters: GlobalFilters, cenario_clima: str) -> dict[str, float | int | None]:
+    """KPIs da carteira de projeção +12m em Fato_Prognose com referência NORMAL."""
     where_sql, params = build_where_clause(filters)
     df = query_df(
         f"""
         SELECT
+            d.cenario_clima,
             COUNT(*) AS n_parcelas,
             ROUND(AVG(f.volumeha_atual), 2) AS vol_atual_medio,
             ROUND(AVG(f.volumeha_previsto), 2) AS vol_prev_medio,
@@ -242,16 +273,56 @@ def get_p6_kpis(filters: GlobalFilters, cenario_clima: str) -> dict[str, float |
         JOIN Dim_Idade i ON f.SK_Idade_Ref = i.SK_Idade
         JOIN Dim_Silvicultura s ON f.SK_Silvicultura = s.SK_Silvicultura
         WHERE d.tipo_registro = 'PROJECAO_FUTURA'
-          AND d.cenario_clima = ?
+          AND d.cenario_clima IN (?, 'NORMAL')
           AND {where_sql}
+        GROUP BY d.cenario_clima
         """,
         (cenario_clima, *params),
     )
-    row = df.iloc[0]
+    if df.empty:
+        return {
+            "n_parcelas": 0,
+            "vol_atual_medio": None,
+            "vol_prev_medio": None,
+            "ganho_medio": None,
+            "pct_corte": None,
+            "delta_vol_vs_normal": None,
+            "delta_corte_vs_normal": None,
+        }
+
+    by_scen = {str(r["cenario_clima"]): r for _, r in df.iterrows()}
+    row = by_scen.get(cenario_clima)
+    normal_row = by_scen.get("NORMAL")
+
+    if row is None:
+        return {
+            "n_parcelas": 0,
+            "vol_atual_medio": None,
+            "vol_prev_medio": None,
+            "ganho_medio": None,
+            "pct_corte": None,
+            "delta_vol_vs_normal": None,
+            "delta_corte_vs_normal": None,
+        }
+
+    vol_prev = _safe_float(row["vol_prev_medio"])
+    pct_corte = _safe_float(row["pct_corte"])
+    delta_vol: float | None = None
+    delta_corte: float | None = None
+    if cenario_clima != "NORMAL" and normal_row is not None:
+        norm_vol = _safe_float(normal_row["vol_prev_medio"])
+        norm_corte = _safe_float(normal_row["pct_corte"])
+        if vol_prev is not None and norm_vol is not None:
+            delta_vol = round(vol_prev - norm_vol, 2)
+        if pct_corte is not None and norm_corte is not None:
+            delta_corte = round(pct_corte - norm_corte, 1)
+
     return {
-        "n_parcelas": int(row["n_parcelas"] or 0),
-        "vol_atual_medio": float(row["vol_atual_medio"] or 0.0),
-        "vol_prev_medio": float(row["vol_prev_medio"] or 0.0),
-        "ganho_medio": float(row["ganho_medio"] or 0.0),
-        "pct_corte": float(row["pct_corte"] or 0.0),
+        "n_parcelas": _safe_int(row["n_parcelas"]) or 0,
+        "vol_atual_medio": _safe_float(row["vol_atual_medio"]),
+        "vol_prev_medio": vol_prev,
+        "ganho_medio": _safe_float(row["ganho_medio"]),
+        "pct_corte": pct_corte,
+        "delta_vol_vs_normal": delta_vol,
+        "delta_corte_vs_normal": delta_corte,
     }

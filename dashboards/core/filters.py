@@ -26,29 +26,49 @@ class GlobalFilters:
 @st.cache_data(ttl=3600, show_spinner=False)
 def load_filter_options() -> dict[str, Any]:
     """Consulta os valores distintos válidos diretamente do DuckDB."""
-    anos = query_df(
-        "SELECT DISTINCT Ano_IFC FROM Dim_Tempo WHERE Ano_IFC IS NOT NULL ORDER BY 1"
-    )["Ano_IFC"].astype(int).tolist()
-    projetos = query_df(
-        "SELECT DISTINCT PROJETO FROM Dim_Localizacao WHERE PROJETO IS NOT NULL ORDER BY 1"
-    )["PROJETO"].astype(str).tolist()
-    rotacoes = query_df(
-        "SELECT DISTINCT ROT FROM Dim_Idade WHERE ROT IS NOT NULL ORDER BY 1"
-    )["ROT"].astype(int).tolist()
-    ciclos = query_df(
-        """
-        SELECT DISTINCT CASE WHEN CICLO BETWEEN 1 AND 5 THEN CICLO ELSE 1 END AS CICLO
-        FROM Dim_Idade
-        WHERE CICLO IS NOT NULL
-        ORDER BY 1
-        """
-    )["CICLO"].astype(int).tolist()
-    mgs = query_df(
-        "SELECT DISTINCT MG FROM Dim_Silvicultura WHERE MG IS NOT NULL ORDER BY 1"
-    )["MG"].astype(str).tolist()
-    espacamentos = query_df(
-        "SELECT DISTINCT ESPACAMENTO FROM Dim_Silvicultura WHERE ESPACAMENTO IS NOT NULL ORDER BY 1"
-    )["ESPACAMENTO"].astype(str).tolist()
+    anos = (
+        query_df("SELECT DISTINCT Ano_IFC FROM Dim_Tempo WHERE Ano_IFC IS NOT NULL ORDER BY 1")[
+            "Ano_IFC"
+        ]
+        .astype(int)
+        .tolist()
+    )
+    projetos = (
+        query_df("SELECT DISTINCT PROJETO FROM Dim_Localizacao WHERE PROJETO IS NOT NULL ORDER BY 1")[
+            "PROJETO"
+        ]
+        .astype(str)
+        .tolist()
+    )
+    rotacoes = (
+        query_df("SELECT DISTINCT ROT FROM Dim_Idade WHERE ROT IS NOT NULL ORDER BY 1")["ROT"]
+        .astype(int)
+        .tolist()
+    )
+    ciclos = (
+        query_df(
+            """
+            SELECT DISTINCT CASE WHEN CICLO BETWEEN 1 AND 5 THEN CICLO ELSE 1 END AS CICLO
+            FROM Dim_Idade
+            WHERE CICLO IS NOT NULL
+            ORDER BY 1
+            """
+        )["CICLO"]
+        .astype(int)
+        .tolist()
+    )
+    mgs = (
+        query_df("SELECT DISTINCT MG FROM Dim_Silvicultura WHERE MG IS NOT NULL ORDER BY 1")["MG"]
+        .astype(str)
+        .tolist()
+    )
+    espacamentos = (
+        query_df(
+            "SELECT DISTINCT ESPACAMENTO FROM Dim_Silvicultura WHERE ESPACAMENTO IS NOT NULL ORDER BY 1"
+        )["ESPACAMENTO"]
+        .astype(str)
+        .tolist()
+    )
     idade_bounds = query_df(
         "SELECT CAST(FLOOR(MIN(IDADE)) AS INTEGER) AS min_i, CAST(CEIL(MAX(IDADE)) AS INTEGER) AS max_i FROM Dim_Idade"
     ).iloc[0]
@@ -79,7 +99,9 @@ def _init_filter_state(opts: dict[str, Any]) -> None:
             st.session_state[key] = val
 
 
-def _reset_filters(opts: dict[str, Any]) -> None:
+def reset_filters() -> None:
+    """Restaura todos os filtros globais para o estado padrão."""
+    opts = load_filter_options()
     st.session_state["flt_anos_ifc"] = []
     st.session_state["flt_projetos"] = []
     st.session_state["flt_rotacoes"] = []
@@ -89,34 +111,107 @@ def _reset_filters(opts: dict[str, Any]) -> None:
     st.session_state["flt_idade_range"] = (opts["idade_min"], opts["idade_max"])
 
 
+def _summarize_list(items: tuple[Any, ...], max_items: int = 3) -> str:
+    strs = [str(x) for x in items]
+    if len(strs) <= max_items:
+        return ", ".join(strs)
+    return f"{', '.join(strs[:max_items])} (+{len(strs) - max_items})"
+
+
+def get_active_filter_chips(filters: GlobalFilters) -> list[tuple[str, str]]:
+    """Retorna pares (rótulo, resumo) apenas para filtros atualmente ativos."""
+    opts = load_filter_options()
+    chips: list[tuple[str, str]] = []
+
+    if filters.anos_ifc:
+        chips.append(("Ano IFC", _summarize_list(filters.anos_ifc, max_items=4)))
+    if filters.projetos:
+        chips.append(("Projeto", _summarize_list(filters.projetos, max_items=2)))
+    if filters.mgs:
+        chips.append(("MG", _summarize_list(filters.mgs, max_items=3)))
+    if filters.rotacoes:
+        chips.append(("Rotação", ", ".join(f"{r}ª" for r in filters.rotacoes)))
+    if filters.ciclos:
+        chips.append(("Ciclo", ", ".join(f"C{c}" for c in filters.ciclos)))
+    if filters.espacamentos:
+        chips.append(("Espaçamento", _summarize_list(filters.espacamentos, max_items=2)))
+
+    default_range = (opts["idade_min"], opts["idade_max"])
+    if tuple(filters.idade_range) != default_range:
+        chips.append(("Idade", f"{filters.idade_range[0]}–{filters.idade_range[1]} m"))
+
+    return chips
+
+
 def render_global_sidebar() -> GlobalFilters:
     """Renderiza os filtros globais na sidebar e retorna o estado selecionado."""
     opts = load_filter_options()
     _init_filter_state(opts)
 
+    anos = opts["anos_ifc"]
+    ano_placeholder = f"Todos ({min(anos)}–{max(anos)})" if anos else "Todos"
+    proj_placeholder = f"Todos ({len(opts['projetos'])} projetos)"
+    mg_placeholder = f"Todos ({len(opts['mgs'])} clones)"
+    esp_placeholder = f"Todos ({len(opts['espacamentos'])} arranjos)"
+
     with st.sidebar:
         st.divider()
-        st.subheader("Filtros Globais")
-        st.caption("Vazio = todos os registros selecionados.")
+        st.markdown("**Filtros Globais**")
+        st.caption("Sem seleção = todo o inventário.")
 
-        st.multiselect("Ano IFC", opts["anos_ifc"], key="flt_anos_ifc", placeholder="Todos (2006–2012)")
-        st.multiselect("Projeto", opts["projetos"], key="flt_projetos", placeholder="Todos (95 projetos)")
-        col_r, col_c = st.columns(2)
-        with col_r:
-            st.multiselect("Rotação", opts["rotacoes"], key="flt_rotacoes", placeholder="Todas")
-        with col_c:
-            st.multiselect("Ciclo", opts["ciclos"], key="flt_ciclos", placeholder="Todos")
-        st.multiselect("Material Genético (MG)", opts["mgs"], key="flt_mgs", placeholder="Todos")
-        st.multiselect("Espaçamento", opts["espacamentos"], key="flt_espacamentos", placeholder="Todos")
-        st.slider(
-            "Idade Biológica (meses)",
-            min_value=opts["idade_min"],
-            max_value=opts["idade_max"],
-            key="flt_idade_range",
+        st.multiselect(
+            "Ano IFC",
+            anos,
+            key="flt_anos_ifc",
+            placeholder=ano_placeholder,
+        )
+        st.multiselect(
+            "Projeto",
+            opts["projetos"],
+            key="flt_projetos",
+            placeholder=proj_placeholder,
+        )
+        st.multiselect(
+            "Material Genético (MG)",
+            opts["mgs"],
+            key="flt_mgs",
+            placeholder=mg_placeholder,
         )
 
-        st.button("Resetar filtros", on_click=_reset_filters, args=(opts,), use_container_width=True)
-        st.caption("DuckDB conectado em modo `read_only=True`.")
+        with st.expander("Filtros Silviculturais & Idade", expanded=False):
+            st.pills(
+                "Rotação",
+                options=opts["rotacoes"],
+                selection_mode="multi",
+                format_func=lambda r: f"{r}ª Rotação",
+                key="flt_rotacoes",
+            )
+            st.pills(
+                "Ciclo",
+                options=opts["ciclos"],
+                selection_mode="multi",
+                format_func=lambda c: f"Ciclo {c}",
+                key="flt_ciclos",
+            )
+            st.multiselect(
+                "Espaçamento",
+                opts["espacamentos"],
+                key="flt_espacamentos",
+                placeholder=esp_placeholder,
+            )
+            st.slider(
+                "Idade Biológica (meses)",
+                min_value=opts["idade_min"],
+                max_value=opts["idade_max"],
+                key="flt_idade_range",
+            )
+
+        st.button(
+            "Resetar filtros",
+            on_click=reset_filters,
+            icon=":material/restart_alt:",
+            width="stretch",
+        )
 
     return GlobalFilters(
         anos_ifc=tuple(st.session_state["flt_anos_ifc"]),
