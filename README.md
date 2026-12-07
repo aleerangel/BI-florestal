@@ -82,7 +82,7 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
   - `Fato_Clima` (`7.980` registros): `SK_Tempo`, `SK_Localizacao`, `pr`, `ET`, `RH`, `u2`, `Rs`, `Tmax`, `Tmin`
   - `Fato_Inventario_Parcela` (`5.135` registros): agregação por parcela com volume expandido por área basal (`volumeha`), `ima`, `ba_ha`, `nha`, `hd`, contagens por código de fuste e `sobrevivencia_cova_pct`
   - `Fato_Crescimento_Parcela` (`3.262` registros): transições válidas `t1 → t2` com `ica`, `ima1`, `ima2`, `sobrevivencia_pct` e índices agroclimáticos no intervalo
-  - `Fato_Prognose` (`[AGUARDANDO FASE 3/4]` registros): camada preditiva `ML → BI` com `volumeha_atual`, `volumeha_real`, `volumeha_previsto`, `erro_m3ha`, `erro_pct`, `ima_previsto`, `ica_previsto` e `prioridade_colheita`
+  - `Fato_Prognose` (`8.698` registros vinculados a `4` cenários em `Dim_Cenario_Prognose`): camada preditiva `ML → BI` com `volumeha_atual`, `volumeha_real`, `volumeha_previsto`, `erro_m3ha`, `erro_pct`, `ima_previsto`, `ica_previsto` e `prioridade_colheita` (`3.262` OOF históricos + `3 × 1.812` projeções `+12m` sob `NORMAL`, `SECA_P10` e `CHUVOSO_P90`)
 - **Views Analíticas (`2`):** `vw_clima_anual_projeto` e `vw_curvas_ica_ima`.
 
 ---
@@ -121,13 +121,17 @@ BI-florestal/
 │   └── bi_florestal.duckdb                 # [IGNORADO NO GIT] Banco DuckDB gerado pelo ETL + ML
 ├── ml/
 │   ├── config.py                           # Configurações de caminhos, alvo e colunas ignoradas
+│   ├── modelos_catalogo.py                 # Catálogo de 9 modelos + IntraFoldMixedEncoder (OneHot/Scaler)
 │   ├── 01_carregar_dados.py                # Carregamento imutável e prevenção de data leakage
 │   ├── 02_analise_inicial.py               # Perfilamento inicial (Etapa 1B do framework)
 │   ├── 03_explorar_features.py             # Associação atributo-alvo e matriz de multicolinearidade
 │   ├── 04_definir_cenarios.py              # Catálogo de 7 cenários (5 FIXED + 2 DYNAMIC)
-│   └── [AGUARDANDO FASE 3/4]               # Scripts de treino/avaliação (63 configs) e carga Fato_Prognose
+│   ├── 05_definir_modelos_particao.py      # Workspace do framework + 5-fold GroupKFold por TALHAO
+│   ├── 06_executar_experimentos.py         # Benchmark completo (63 configs × 5 dobras = 315 ajustes)
+│   ├── 07_analise_estatistica_campeao.py   # Holm-Bonferroni, fronteira de Pareto e seleção do campeão
+│   └── 08_gerar_fato_prognose.py           # Permutation importance + carga de Fato_Prognose no DuckDB
 ├── dashboards/
-│   └── [AGUARDANDO FASE 3/4]               # Aplicação Streamlit + Plotly (≥ 5 dashboards conectados ao DuckDB)
+│   └── [AGUARDANDO FASE 4]                 # Aplicação Streamlit + Plotly (≥ 5 dashboards conectados ao DuckDB)
 ├── apresentacoes/
 │   ├── apresentacao_etapa2.html            # Slides da apresentação da Etapa 2 (ETL & DW)
 │   └── apresentacao_etapa3.html            # Slides da defesa final (Etapa 3 • HTML/PDF)
@@ -186,12 +190,16 @@ BI-florestal/
    python ml/02_analise_inicial.py
    python ml/03_explorar_features.py
    python ml/04_definir_cenarios.py
-   # [AGUARDANDO FASE 3/4]: comandos de execução dos experimentos (7 cenários × 9 modelos) e carga em Fato_Prognose
+   python ml/05_definir_modelos_particao.py
+   python ml/06_executar_experimentos.py
+   python ml/07_analise_estatistica_campeao.py
+   python ml/08_gerar_fato_prognose.py
+   python dw/validate_dw.py
    ```
 
 7. **Iniciar os dashboards interativos (Streamlit + Plotly):**
    ```bash
-   # [AGUARDANDO FASE 3/4]: comando final para iniciar a aplicação (ex.: streamlit run dashboards/app.py)
+   # [AGUARDANDO FASE 4]: comando final para iniciar a aplicação (ex.: streamlit run dashboards/app.py)
    ```
 
 ---
@@ -202,7 +210,7 @@ BI-florestal/
 - [x] **KPIs e perguntas analíticas definidas** (5 KPIs e 5 perguntas analíticas)
 - [x] **Modelo multidimensional implementado** (Constelação de Fatos: 6 dimensões + 5 fatos + 2 views em `dw/schema.sql`)
 - [x] **Processo de ETL reexecutável em Python + auditoria pós-carga** (`etl/`, `dw/validate_dw.py`, `docs/relatorio_etl.md`)
-- [ ] **Benchmark de ML e camada preditiva (`Fato_Prognose`) carregada** (`[AGUARDANDO FASE 3/4]`)
-- [ ] **Mínimo de 5 dashboards interativos respondendo às KPIs** (`dashboards/` — `[AGUARDANDO FASE 3/4]`)
+- [x] **Benchmark de ML e camada preditiva (`Fato_Prognose`) carregada** (`ml/05..08`, `8.698` registros, `ridge_linear` campeão com `RMSE% = 7,61%`, `R² = 0,9719`)
+- [ ] **Mínimo de 5 dashboards interativos respondendo às KPIs** (`dashboards/` — `[AGUARDANDO FASE 4]`)
 - [x] **Organização de pastas exigida no GitHub** (`dados/`, `docs/`, `etl/`, `dw/`, `ml/`, `dashboards/`, `apresentacoes/`, `referencias/`, `README.md`)
 - [x] **Documentação final e slides da Etapa 3** (`docs/relatorio_etapa3_resultados.md`, `apresentacoes/apresentacao_etapa3.html`)

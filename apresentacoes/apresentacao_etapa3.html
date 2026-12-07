@@ -301,8 +301,8 @@
         </p>
         <div class="grid-3">
           <div class="kpi"><div class="val">6 Dim • 5 Fatos</div><div class="lbl">Constelação de Fatos (<code>0</code> chaves órfãs)</div></div>
-          <div class="kpi"><div class="val">63 Configs</div><div class="lbl">7 cenários × 9 modelos (<code>GroupKFold</code>)</div></div>
-          <div class="kpi"><div class="val warn">[AGUARDANDO FASE 3/4]</div><div class="lbl"><code>RMSE%</code> / <code>R²</code> do modelo vencedor</div></div>
+          <div class="kpi"><div class="val">63 Configs</div><div class="lbl">7 cenários × 9 modelos (<code>315/315</code> dobras)</div></div>
+          <div class="kpi"><div class="val">7,61% | 0,972</div><div class="lbl"><code>RMSE%</code> e <code>R²</code> (<code>ridge_linear</code> campeão)</div></div>
         </div>
       </div>
       <div class="slide-footer">
@@ -420,7 +420,7 @@
                 <tr><td><code>Fato_Clima</code></td><td>Fato (Clima)</td><td>7.980</td></tr>
                 <tr><td><code>Fato_Inventario_Parcela</code></td><td>Fato (Parcela)</td><td>5.135</td></tr>
                 <tr><td><code>Fato_Crescimento_Parcela</code></td><td>Fato (<code>t1 → t2</code>)</td><td>3.262</td></tr>
-                <tr><td><code>Dim_Cenario_Prognose</code> / <code>Fato_Prognose</code></td><td>Camada ML → BI</td><td><span class="pending">[AGUARDANDO FASE 3/4]</span></td></tr>
+                <tr><td><code>Dim_Cenario_Prognose</code> / <code>Fato_Prognose</code></td><td>Camada ML → BI</td><td>4 / 8.698</td></tr>
               </tbody>
             </table>
           </div>
@@ -482,37 +482,36 @@
       </div>
       <div class="content">
         <div class="grid-4">
-          <div class="kpi"><div class="val warn">[AGUARDANDO FASE 3/4]</div><div class="lbl">Modelo Vencedor</div></div>
-          <div class="kpi"><div class="val warn">[AGUARDANDO FASE 3/4]</div><div class="lbl"><code>RMSE%</code> (GroupKFold)</div></div>
-          <div class="kpi"><div class="val warn">[AGUARDANDO FASE 3/4]</div><div class="lbl"><code>R²</code> Fora da Amostra</div></div>
-          <div class="kpi"><div class="val warn">[AGUARDANDO FASE 3/4]</div><div class="lbl">Viés <code>MBE</code> (m³/ha)</div></div>
+          <div class="kpi"><div class="val" style="font-size:22px;">ridge_linear</div><div class="lbl">Campeão (<code>florestal_climatico_calculadas</code>)</div></div>
+          <div class="kpi"><div class="val">7,61%</div><div class="lbl"><code>RMSE%</code> CV (<code>7,67%</code> OOF • -1,81 p.p. vs Clutter)</div></div>
+          <div class="kpi"><div class="val">0,9719</div><div class="lbl"><code>R²</code> Fora da Amostra (<code>MAE = 13,99</code>)</div></div>
+          <div class="kpi"><div class="val">+0,04</div><div class="lbl">Viés <code>MBE</code> (m³/ha • virtualmente nulo)</div></div>
         </div>
         <div class="grid-2">
           <div class="card">
-            <h3>Comparativo de Modelos (Top + Referências)</h3>
+            <h3>Comparativo de Modelos (Top 3 + Referência)</h3>
             <table>
               <thead><tr><th>Modelo / Cenário</th><th>RMSE%</th><th>R²</th><th>MBE</th></tr></thead>
               <tbody>
-                <tr><td>1º <span class="pending">[AGUARDANDO FASE 3/4]</span></td><td>—</td><td>—</td><td>—</td></tr>
-                <tr><td>2º <span class="pending">[AGUARDANDO FASE 3/4]</span></td><td>—</td><td>—</td><td>—</td></tr>
-                <tr><td>3º <span class="pending">[AGUARDANDO FASE 3/4]</span></td><td>—</td><td>—</td><td>—</td></tr>
-                <tr><td>Ref. <code>clutter_log_ridge</code> (Clássico)</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr><td>1º <code>ridge_linear</code> (Calculadas, 91)</td><td><strong>7,61%</strong></td><td><strong>0,9719</strong></td><td>+0,04</td></tr>
+                <tr><td>2º <code>hist_gradient_boosting</code> (Calc., 91)</td><td>7,67%</td><td>0,9715</td><td>-0,06</td></tr>
+                <tr><td>3º <code>hist_gradient_boosting</code> (Orig., 25)</td><td>7,71%</td><td>0,9713</td><td>+0,03</td></tr>
+                <tr><td>37º Ref. <code>clutter_log_ridge</code> (Cláss., 18)</td><td>9,43%</td><td>0,9571</td><td>-0,67</td></tr>
               </tbody>
             </table>
           </div>
           <div class="card">
             <h3>Ganho Preditivo do Bloco Climático</h3>
             <ul>
-              <li><strong>Clássico (18) → Clima Bruto (25):</strong> <span class="pending">[AGUARDANDO FASE 3/4]</span></li>
-              <li><strong>Clima Bruto (25) → Enriquecido (91):</strong> <span class="pending">[AGUARDANDO FASE 3/4]</span></li>
-              <li><strong>Fixo vs. Dinâmico Intra-Fold:</strong> <span class="pending">[AGUARDANDO FASE 3/4]</span></li>
-              <li><strong>Conclusão técnica:</strong> <span class="pending">[AGUARDANDO FASE 3/4]</span></li>
+              <li><strong><code>ridge_linear</code>:</strong> <code>8,23%</code> (Clássico, 18) → <code>8,06%</code> (Clima Bruto, 25) → <strong><code>7,61%</code></strong> (FAO-56, 91) — ganho de <strong>-0,62 p.p.</strong></li>
+              <li><strong><code>hist_gradient_boosting</code>:</strong> <code>8,30%</code> → <code>7,71%</code> → <code>7,67%</code> (melhor <code>MAE = 13,77</code>).</li>
+              <li><strong>Top Features (Permutation):</strong> <code>volumeha1</code>, <code>ba1</code>, <code>invid2</code>, <code>indice_umidade</code>, <code>ln_volumeha1</code> e <code>u2_media</code>.</li>
             </ul>
           </div>
         </div>
       </div>
       <div class="slide-footer">
-        <span>Artefatos: <code>dados/processados/ml/</code></span>
+        <span>Artefatos: <code>dados/processados/eda/ml_resultados_matriz.csv</code> • <code>modelo_campeao.json</code></span>
         <span>Slide 6 / 12</span>
       </div>
     </section>
@@ -527,19 +526,19 @@
         <div class="grid-3">
           <div class="card">
             <h3>1. Validação Out-of-Fold</h3>
-            <p>Predições fora da amostra (<code>Realizado × Previsto</code>) gravadas em <code>Fato_Prognose</code> com <code>erro_m3ha</code> e <code>erro_pct</code> para auditoria contínua nos dashboards.</p>
+            <p><strong>3.262</strong> pares históricos (<code>Realizado × Previsto</code>) gravados em <code>Fato_Prognose</code> com <code>vol_previsto_medio = 263,32 m³/ha</code> e <code>erro_pct</code> para auditoria contínua.</p>
           </div>
           <div class="card">
-            <h3>2. Estoque Futuro &amp; Prioridade</h3>
-            <p>Projeção de volume comercial futuro, <code>ima_previsto</code> e <code>ica_previsto</code> para ranquear talhões por <code>prioridade_colheita</code>.</p>
+            <h3>2. Prioridade de Colheita (+12m)</h3>
+            <p>No cenário <code>NORMAL</code> (<strong>1.812</strong> parcelas): <strong>928</strong> em <em>Corte Prioritário</em> (<code>407,6 m³/ha</code>), <strong>222</strong> em <em>Janela de Maturação</em> e <strong>662</strong> em <em>Crescimento</em>.</p>
           </div>
           <div class="card">
-            <h3>3. Simulação Climática</h3>
-            <p>Comparação de cenários em <code>Dim_Cenario_Prognose</code> (ex.: Clima Normal vs. Seca Severa) quantificando o risco hídrico no estoque.</p>
+            <h3>3. Simulação Climática (3 Regimes)</h3>
+            <p><code>NORMAL</code> (<code>312,5</code>), <code>SECA_P10</code> (<code>315,3</code>) e <code>CHUVOSO_P90</code> (<code>309,6 m³/ha</code>) — com ressalva técnica sobre extrapolação aditiva do <code>ridge_linear</code> em extremos.</p>
           </div>
         </div>
         <div class="highlight">
-          <strong>Volume carregado em <code>Fato_Prognose</code>:</strong> <span class="pending">[AGUARDANDO FASE 3/4]</span> registros integrados às dimensões conformadas <code>Dim_Tempo</code>, <code>Dim_Idade</code>, <code>Dim_Localizacao</code> e <code>Dim_Silvicultura</code>.
+          <strong>Carga validada em <code>Fato_Prognose</code>:</strong> <strong>8.698</strong> registros vinculados a <strong>4</strong> cenários em <code>Dim_Cenario_Prognose</code> (<strong>0 chaves órfãs</strong>; sanitização de <code>CICLO=100000</code> em 5 linhas de <em>São Leonardo I</em>).
         </div>
       </div>
       <div class="slide-footer">
@@ -560,11 +559,11 @@
             <tr><th>#</th><th>Painel (<code>dashboards/</code>)</th><th>KPIs / Pergunta Atendida</th><th>Análises Contempladas</th></tr>
           </thead>
           <tbody>
-            <tr><td>1</td><td><span class="pending">[AGUARDANDO FASE 3/4]</span> Estoque &amp; Mapa</td><td>Q1 • Volume/ha, Área Basal, DAP</td><td>Geográfica (<code>Lat/Lon</code>), categórica, agregações</td></tr>
-            <tr><td>2</td><td><span class="pending">[AGUARDANDO FASE 3/4]</span> Crescimento (ICA × IMA)</td><td>Q2 • IMA, ICA, Ponto Técnico de Corte</td><td>Curvas etárias, comparação de clones e rotações</td></tr>
-            <tr><td>3</td><td><span class="pending">[AGUARDANDO FASE 3/4]</span> Clima &amp; Estresse Hídrico</td><td>Q3 • Balanço Hídrico, VPD, Secas × ICA</td><td>Temporal mensal/anual, tendências e correlação</td></tr>
-            <tr><td>4</td><td><span class="pending">[AGUARDANDO FASE 3/4]</span> Sobrevivência &amp; Safras</td><td>Q4 • Sobrevivência (%), Mortalidade</td><td>Comparação entre safras (<code>Ano_Plantio</code>) e rotações</td></tr>
-            <tr><td>5</td><td><span class="pending">[AGUARDANDO FASE 3/4]</span> Prognose ML &amp; Colheita</td><td>Q5 • Realizado × Previsto, Prioridade</td><td>Auditoria de resíduos e simulação climática</td></tr>
+            <tr><td>1</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Estoque &amp; Mapa</td><td>Q1 • Volume/ha, Área Basal, DAP</td><td>Geográfica (<code>Lat/Lon</code>), categórica, agregações</td></tr>
+            <tr><td>2</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Crescimento (ICA × IMA)</td><td>Q2 • IMA, ICA, Ponto Técnico de Corte</td><td>Curvas etárias, comparação de clones e rotações</td></tr>
+            <tr><td>3</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Clima &amp; Estresse Hídrico</td><td>Q3 • Balanço Hídrico, VPD, Secas × ICA</td><td>Temporal mensal/anual, tendências e correlação</td></tr>
+            <tr><td>4</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Sobrevivência &amp; Safras</td><td>Q4 • Sobrevivência (%), Mortalidade</td><td>Comparação entre safras (<code>Ano_Plantio</code>) e rotações</td></tr>
+            <tr><td>5</td><td><span class="pending">[AGUARDANDO FASE 4]</span> Prognose ML &amp; Colheita</td><td>Q5 • Realizado × Previsto, Prioridade</td><td>Auditoria de resíduos e simulação climática</td></tr>
           </tbody>
         </table>
         <div class="card">
@@ -667,7 +666,7 @@
       </div>
       <div class="content">
         <div class="highlight">
-          <strong>Comando de execução local:</strong> <span class="pending">[AGUARDANDO FASE 3/4]</span> (ex.: <code>streamlit run dashboards/app.py</code>)
+          <strong>Comando de execução local:</strong> <span class="pending">[AGUARDANDO FASE 4]</span> (ex.: <code>streamlit run dashboards/app.py</code>)
         </div>
         <div class="grid-2">
           <div class="card">
