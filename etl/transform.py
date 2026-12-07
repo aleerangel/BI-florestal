@@ -14,6 +14,7 @@ import pandas as pd
 # Mapeamento canônico para unificar grafias/acentos de PROJETO entre anos e bases
 PROJETO_CANONICO: dict[str, str] = {
     "agua branca": "Água Branca",
+    "beija-flor": "Beija-Flor",
     "homero": "Homéro",
     "j. leoncio": "J. Leôncio",
 }
@@ -144,6 +145,7 @@ def transformar_ifc(
 
     df["Ano"] = df["Data_Medicao"].dt.year.astype("Int64")
     df["Mes"] = df["Data_Medicao"].dt.month.astype("Int64")
+    df["Ano_Plantio"] = df["DATA_PLANTIO"].dt.year.astype("Int64")
 
     resumo = {
         **resumo_extract,
@@ -231,21 +233,56 @@ def _resumir_bloco_climatico(cli_sub: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def gerar_dataset_ml(
-    df_inv: pd.DataFrame,
-    df_clima: pd.DataFrame,
-    caminho_saida_ml: Path,
-) -> tuple[pd.DataFrame, dict[str, int]]:
-    """Agrega parcelas, corrige viés de volume, pareia (t1->t2) e enriquece com índices."""
-    df_vivos = df_inv[(df_inv["DAP"] > 0) & (df_inv["AreaCorr"] > 0)].copy()
+def agregar_parcelas(df_inv: pd.DataFrame) -> pd.DataFrame:
+    """Agrega registros de fuste em nível de parcela com correção de viés de volume e sobrevivência."""
+    chaves_parcela = ["PROJETO", "COD_TALHAO", "TALHAO", "Parcela", "Data_Medicao", "ANO_IFC"]
+
+    df_area = df_inv[df_inv["AreaCorr"] > 0].copy()
+    df_area["_is_vivo"] = df_area["DAP"] > 0
+    df_area["_cova_id"] = df_area["Fila"].astype(str) + "_" + df_area["Cova"].astype(str)
+    for cod, nome in (
+        ("N", "_cod_normal"),
+        ("F", "_cod_falha"),
+        ("M", "_cod_morta"),
+        ("D", "_cod_dominante"),
+        ("B", "_cod_bifurcada"),
+        ("Q", "_cod_quebrada"),
+    ):
+        df_area[nome] = df_area["Codigos"] == cod
+
+    saude = (
+        df_area.groupby(chaves_parcela, as_index=False)
+        .agg(
+            Ano=("Ano", "first"),
+            Mes=("Mes", "first"),
+            Ano_Plantio=("Ano_Plantio", "first"),
+            Idade_Anos=("Idade_Anos", "first"),
+            Fase_Desenvolvimento=("Fase_Desenvolvimento", "first"),
+            n_fustes_total=("DAP", "size"),
+            n_fustes_vivos=("_is_vivo", "sum"),
+            n_covas=("_cova_id", "nunique"),
+            n_normal=("_cod_normal", "sum"),
+            n_falha=("_cod_falha", "sum"),
+            n_morta=("_cod_morta", "sum"),
+            n_dominante=("_cod_dominante", "sum"),
+            n_bifurcada=("_cod_bifurcada", "sum"),
+            n_quebrada=("_cod_quebrada", "sum"),
+        )
+    )
+    saude["sobrevivencia_cova_pct"] = np.where(
+        saude["n_covas"] > 0,
+        (saude["n_fustes_vivos"] / saude["n_covas"]) * 100.0,
+        np.nan,
+    )
+
+    df_vivos = df_area[df_area["_is_vivo"]].copy()
     df_vivos["g_fuste"] = np.pi * ((df_vivos["DAP"] / 100.0) ** 2) / 4.0
     df_vivos["g_com_vol"] = np.where(df_vivos["Volume_m3"].notna(), df_vivos["g_fuste"], 0.0)
 
-    chaves_parcela = ["PROJETO", "COD_TALHAO", "TALHAO", "Parcela", "Data_Medicao", "ANO_IFC"]
     agreg = (
         df_vivos.groupby(chaves_parcela, as_index=False)
         .agg(
-            IDADE=("IDADE", "mean"),
+            IDADE=("IDADE", "first"),
             ROT=("ROT", "first"),
             CICLO=("CICLO", "first"),
             MG=("MG", "first"),
@@ -267,6 +304,7 @@ def gerar_dataset_ml(
         )
     )
 
+    agreg = agreg.merge(saude, on=chaves_parcela, how="left")
     agreg["vol_parcela"] = np.where(
         agreg["ba_com_vol"] > 0,
         agreg["vol_parcela_medido"] * (agreg["ba_parcela"] / agreg["ba_com_vol"]),
@@ -278,7 +316,23 @@ def gerar_dataset_ml(
     agreg["ba"] = agreg["ba_parcela"] * fator_ha
     agreg["nha"] = agreg["n_fustes"] * fator_ha
     agreg["dap_std"] = agreg["dap_std"].fillna(0.0)
+    agreg["ima"] = np.where(
+        (agreg["IDADE"] > 0) & agreg["volumeha"].notna(),
+        agreg["volumeha"] / (agreg["IDADE"] / 12.0),
+        np.nan,
+    )
+    return agreg
 
+
+def gerar_dataset_ml(
+    df_inv: pd.DataFrame,
+    df_clima: pd.DataFrame,
+    caminho_saida_ml: Path,
+    df_parcelas: pd.DataFrame | None = None,
+    caminho_saida_crescimento: Path | None = None,
+) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Agrega parcelas, corrige viés de volume, pareia (t1->t2) e enriquece com índices."""
+    agreg = df_parcelas.copy() if df_parcelas is not None else agregar_parcelas(df_inv)
     agreg = agreg[(agreg["n_vol_medido"] > 0) & (agreg["volumeha"] > 0)].sort_values(
         ["PROJETO", "TALHAO", "Parcela", "Data_Medicao"]
     )
@@ -286,6 +340,7 @@ def gerar_dataset_ml(
     clima_por_projeto = {proj: grp for proj, grp in df_clima.groupby("PROJETO")}
 
     pares: list[dict[str, object]] = []
+    pares_dw: list[dict[str, object]] = []
     pares_filtrados_outlier = 0
     for (_, _, _), grupo in agreg.groupby(["PROJETO", "TALHAO", "Parcela"]):
         if len(grupo) < 2:
@@ -398,10 +453,59 @@ def gerar_dataset_ml(
             reg["ica"] = round(ica, 4)
             reg["sobrevivencia_pct"] = round(sobrevivencia, 2)
             pares.append(reg)
+            pares_dw.append(
+                {
+                    "PROJETO": r1["PROJETO"],
+                    "COD_TALHAO": r1["COD_TALHAO"],
+                    "TALHAO": r1["TALHAO"],
+                    "Parcela": int(r1["Parcela"]),
+                    "MG": r1["MG"],
+                    "ESPACAMENTO": r1["ESPACAMENTO"],
+                    "Data_Medicao_1": r1["Data_Medicao"],
+                    "ANO_IFC_1": int(r1["ANO_IFC"]),
+                    "Ano_1": int(r1["Ano"]),
+                    "Mes_1": int(r1["Mes"]),
+                    "Data_Medicao_2": r2["Data_Medicao"],
+                    "ANO_IFC_2": int(r2["ANO_IFC"]),
+                    "Ano_2": int(r2["Ano"]),
+                    "Mes_2": int(r2["Mes"]),
+                    "IDADE_1": r1["IDADE"],
+                    "Idade_Anos_1": r1["Idade_Anos"],
+                    "Fase_Desenvolvimento_1": r1["Fase_Desenvolvimento"],
+                    "IDADE_2": r2["IDADE"],
+                    "Idade_Anos_2": r2["Idade_Anos"],
+                    "Fase_Desenvolvimento_2": r2["Fase_Desenvolvimento"],
+                    "ROT": int(r1["ROT"]),
+                    "CICLO": int(r1["CICLO"]),
+                    "CICLO_2": int(r2["CICLO"]),
+                    "idade1": reg["idade1"],
+                    "idade2": reg["idade2"],
+                    "dt_meses": reg["dt_meses"],
+                    "volumeha1": reg["volumeha1"],
+                    "volumeha2": reg["volumeha2"],
+                    "ba1": reg["ba1"],
+                    "nha1": reg["nha1"],
+                    "ima1": reg["ima1"],
+                    "ima2": reg["ima2"],
+                    "ica": reg["ica"],
+                    "sobrevivencia_pct": reg["sobrevivencia_pct"],
+                    "pr_acum": reg["pr_acum"],
+                    "et_acum": reg["et_acum"],
+                    "balanco_hidrico": reg["balanco_hidrico"],
+                    "indice_umidade": reg["indice_umidade"],
+                    "tmed_media": reg["tmed_media"],
+                    "tmax_media": reg["tmax_media"],
+                    "tmin_media": reg["tmin_media"],
+                    "vpd_media": reg["vpd_media"],
+                }
+            )
 
     df_ml = pd.DataFrame(pares)
     caminho_saida_ml.parent.mkdir(parents=True, exist_ok=True)
     df_ml.to_csv(caminho_saida_ml, index=False)
+    if caminho_saida_crescimento is not None:
+        caminho_saida_crescimento.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(pares_dw).to_pickle(caminho_saida_crescimento)
     resumo_ml = {
         "pares_validos": len(df_ml),
         "pares_filtrados_outlier": pares_filtrados_outlier,
@@ -432,11 +536,19 @@ def main() -> None:
     print("[Transform] 2/3 Padronizando série climática BR-DWGD (ET mm/dia -> mm/mês)...")
     df_clima = transformar_clima(df_clima_raw)
 
-    print("[Transform] 3/3 Gerando pares t1->t2 e enriquecendo dataset de prognose...")
-    df_ml, resumo_ml = gerar_dataset_ml(df_inv, df_clima, args.ml_csv)
+    print("[Transform] 3/3 Agregando parcelas e gerando dataset de prognose...")
+    df_parcelas = agregar_parcelas(df_inv)
+    df_ml, resumo_ml = gerar_dataset_ml(
+        df_inv,
+        df_clima,
+        args.ml_csv,
+        df_parcelas=df_parcelas,
+        caminho_saida_crescimento=args.staging_dir / "pares_crescimento.pkl",
+    )
 
     df_inv.to_pickle(args.staging_dir / "ifc_tratado.pkl")
     df_clima.to_pickle(args.staging_dir / "clima_tratado.pkl")
+    df_parcelas.to_pickle(args.staging_dir / "parcelas_tratadas.pkl")
     (args.staging_dir / "resumo_ifc.json").write_text(
         json.dumps(resumo_ifc, ensure_ascii=False, indent=2), encoding="utf-8"
     )

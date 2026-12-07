@@ -9,12 +9,31 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from etl.transform import padronizar_projeto
+
+
+def _carregar_coordenadas(caminho_coords: Path | None) -> pd.DataFrame:
+    """Lê e padroniza a tabela de coordenadas dos projetos para enriquecer Dim_Localizacao."""
+    if caminho_coords is None:
+        caminho_coords = Path(__file__).resolve().parent.parent / "dados" / "publicos" / "projetos_coordenadas.csv"
+    if not caminho_coords.exists():
+        return pd.DataFrame(columns=["PROJETO", "Latitude", "Longitude"])
+    coords = pd.read_csv(caminho_coords)
+    coords["PROJETO"] = padronizar_projeto(coords["PROJETO"])
+    return (
+        coords.groupby("PROJETO", as_index=False)
+        .agg(Latitude=("LATITUDE", "first"), Longitude=("LONGITUDE", "first"))
+    )
+
 
 def construir_e_carregar_dw(
     df_inv: pd.DataFrame,
     df_clima: pd.DataFrame,
     caminho_schema: Path,
     caminho_db: Path,
+    df_parcelas: pd.DataFrame | None = None,
+    df_crescimento: pd.DataFrame | None = None,
+    caminho_coords: Path | None = None,
 ) -> dict[str, int]:
     """Cria as dimensões com surrogate keys, popula o DuckDB e retorna contagens."""
     caminho_db.parent.mkdir(parents=True, exist_ok=True)
@@ -49,10 +68,10 @@ def construir_e_carregar_dw(
     )
     dim_idade.insert(0, "SK_Idade", np.arange(1, len(dim_idade) + 1))
 
-    # 3. Dim_Localizacao (inclui uma linha âncora por PROJETO para Fato_Clima)
+    # 3. Dim_Localizacao (inclui âncora por PROJETO para Fato_Clima + Latitude/Longitude/Ano_Plantio)
     loc_inv = (
         df_inv.groupby(["PROJETO", "COD_TALHAO", "TALHAO", "Parcela"], dropna=False, as_index=False)
-        .agg({"Area": "first", "AreaCorr": "first"})
+        .agg({"Area": "first", "AreaCorr": "first", "Ano_Plantio": "first"})
     )
     loc_inv["_is_clima_anchor"] = False
 
@@ -62,13 +81,30 @@ def construir_e_carregar_dw(
     projetos_clima["Parcela"] = pd.NA
     projetos_clima["Area"] = pd.NA
     projetos_clima["AreaCorr"] = pd.NA
+    projetos_clima["Ano_Plantio"] = pd.NA
     projetos_clima["_is_clima_anchor"] = True
 
+    coords_df = _carregar_coordenadas(caminho_coords)
     dim_loc_full = (
         pd.concat([loc_inv, projetos_clima], ignore_index=True)
+        .merge(coords_df, on="PROJETO", how="left")
         .sort_values(["PROJETO", "_is_clima_anchor", "COD_TALHAO", "Parcela"], na_position="first")
         .reset_index(drop=True)
     )
+    dim_loc_full = dim_loc_full[
+        [
+            "PROJETO",
+            "COD_TALHAO",
+            "TALHAO",
+            "Parcela",
+            "Area",
+            "AreaCorr",
+            "Latitude",
+            "Longitude",
+            "Ano_Plantio",
+            "_is_clima_anchor",
+        ]
+    ]
     dim_loc_full.insert(0, "SK_Localizacao", np.arange(1, len(dim_loc_full) + 1))
     dim_loc = dim_loc_full.drop(columns=["_is_clima_anchor"])
 
@@ -136,6 +172,115 @@ def construir_e_carregar_dw(
         ("Fato_Inventario_Fuste", fato_inv),
         ("Fato_Clima", fato_clima),
     ]
+
+    if df_parcelas is not None and not df_parcelas.empty:
+        fato_parcela = (
+            df_parcelas.merge(
+                dim_tempo,
+                left_on=["Data_Medicao", "ANO_IFC", "Ano", "Mes"],
+                right_on=["Data_Medicao", "Ano_IFC", "Ano", "Mes"],
+                how="left",
+            )
+            .merge(dim_idade, on=["IDADE", "Idade_Anos", "Fase_Desenvolvimento", "ROT", "CICLO"], how="left")
+            .merge(dim_loc_inv, on=["PROJETO", "COD_TALHAO", "TALHAO", "Parcela"], how="left")
+            .merge(dim_silv, on=["MG", "ESPACAMENTO"], how="left")
+        )[
+            [
+                "SK_Tempo",
+                "SK_Idade",
+                "SK_Localizacao",
+                "SK_Silvicultura",
+                "n_fustes_total",
+                "n_fustes_vivos",
+                "n_covas",
+                "n_normal",
+                "n_falha",
+                "n_morta",
+                "n_dominante",
+                "n_bifurcada",
+                "n_quebrada",
+                "sobrevivencia_cova_pct",
+                "dap_medio",
+                "dap_std",
+                "alt_media",
+                "hd",
+                "ba",
+                "nha",
+                "vol_parcela_medido",
+                "vol_parcela",
+                "volumeha",
+                "ima",
+            ]
+        ].rename(
+            columns={
+                "ba": "ba_ha",
+                "vol_parcela_medido": "vol_medido_m3",
+                "vol_parcela": "vol_expandido_m3",
+            }
+        )
+        tabelas.append(("Fato_Inventario_Parcela", fato_parcela))
+
+    if df_crescimento is not None and not df_crescimento.empty:
+        fato_cresc = (
+            df_crescimento.merge(
+                dim_tempo.rename(columns={"SK_Tempo": "SK_Tempo_1"}),
+                left_on=["Data_Medicao_1", "ANO_IFC_1", "Ano_1", "Mes_1"],
+                right_on=["Data_Medicao", "Ano_IFC", "Ano", "Mes"],
+                how="left",
+            )
+            .merge(
+                dim_tempo.rename(columns={"SK_Tempo": "SK_Tempo_2"}),
+                left_on=["Data_Medicao_2", "ANO_IFC_2", "Ano_2", "Mes_2"],
+                right_on=["Data_Medicao", "Ano_IFC", "Ano", "Mes"],
+                how="left",
+                suffixes=("", "_t2"),
+            )
+            .merge(
+                dim_idade.rename(columns={"SK_Idade": "SK_Idade_1"}),
+                left_on=["IDADE_1", "Idade_Anos_1", "Fase_Desenvolvimento_1", "ROT", "CICLO"],
+                right_on=["IDADE", "Idade_Anos", "Fase_Desenvolvimento", "ROT", "CICLO"],
+                how="left",
+            )
+            .merge(
+                dim_idade.rename(columns={"SK_Idade": "SK_Idade_2"}),
+                left_on=["IDADE_2", "Idade_Anos_2", "Fase_Desenvolvimento_2", "ROT", "CICLO_2"],
+                right_on=["IDADE", "Idade_Anos", "Fase_Desenvolvimento", "ROT", "CICLO"],
+                how="left",
+                suffixes=("", "_i2"),
+            )
+            .merge(dim_loc_inv, on=["PROJETO", "COD_TALHAO", "TALHAO", "Parcela"], how="left")
+            .merge(dim_silv, on=["MG", "ESPACAMENTO"], how="left")
+        )[
+            [
+                "SK_Tempo_1",
+                "SK_Tempo_2",
+                "SK_Idade_1",
+                "SK_Idade_2",
+                "SK_Localizacao",
+                "SK_Silvicultura",
+                "idade1",
+                "idade2",
+                "dt_meses",
+                "volumeha1",
+                "volumeha2",
+                "ba1",
+                "nha1",
+                "ima1",
+                "ima2",
+                "ica",
+                "sobrevivencia_pct",
+                "pr_acum",
+                "et_acum",
+                "balanco_hidrico",
+                "indice_umidade",
+                "tmed_media",
+                "tmax_media",
+                "tmin_media",
+                "vpd_media",
+            ]
+        ]
+        tabelas.append(("Fato_Crescimento_Parcela", fato_cresc))
+
     for nome_tabela, df_carga in tabelas:
         con.register("tmp_df", df_carga)
         con.execute(f"INSERT INTO {nome_tabela} SELECT * FROM tmp_df")
@@ -160,9 +305,20 @@ def main() -> None:
 
     df_inv = pd.read_pickle(args.staging_dir / "ifc_tratado.pkl")
     df_clima = pd.read_pickle(args.staging_dir / "clima_tratado.pkl")
+    parc_path = args.staging_dir / "parcelas_tratadas.pkl"
+    cresc_path = args.staging_dir / "pares_crescimento.pkl"
+    df_parcelas = pd.read_pickle(parc_path) if parc_path.exists() else None
+    df_crescimento = pd.read_pickle(cresc_path) if cresc_path.exists() else None
 
     print("[Load] Construindo e populando Data Warehouse DuckDB...")
-    contagens_dw = construir_e_carregar_dw(df_inv, df_clima, args.schema_sql, args.db_path)
+    contagens_dw = construir_e_carregar_dw(
+        df_inv,
+        df_clima,
+        args.schema_sql,
+        args.db_path,
+        df_parcelas=df_parcelas,
+        df_crescimento=df_crescimento,
+    )
     resumo_tabelas = ", ".join(f"{k}: {v:,}" for k, v in contagens_dw.items())
     print(f"[Load] Concluído! DW salvo em {args.db_path} ({resumo_tabelas})")
 
