@@ -15,9 +15,11 @@ from experimental_ml.core.storage import read_json
 from experimental_ml.metrics.types import MetricDirection
 from experimental_ml.orchestration import load_cell_artifacts, load_execution_state, load_oof_predictions
 from experimental_ml.reporting import (
+    PackageMode,
     ReportAudience,
     ReportContentSelection,
     ResearcherDeclarations,
+    build_reproducibility_package,
     load_experiment_artifacts_readonly,
     render_full_report,
     select_report_content,
@@ -205,6 +207,17 @@ def main() -> None:
             render_full_report(loaded, fmt=fmt, selection=sel, declarations=decl),
             encoding="utf-8",
         )
+
+    manifest = build_reproducibility_package(
+        loaded,
+        output_dir=EXP_DIR,
+        mode=PackageMode.FULL_PACKAGE,
+        selection=sel,
+        declarations=decl,
+        source_experiment_dir=EXP_DIR,
+        force=True,
+    )
+    print(f"Pacote de reprodutibilidade exportado ({len(manifest.exported_files)} arquivos, figuras + tabelas) em: {EXP_DIR}")
 
     print("=== TOP 15 CONFIGURAÇÕES (Média 5-fold GroupKFold + OOF) ===")
     print(f"{'Modelo':24s} {'Cenário':32s} {'RMSE%':>7s} {'RMSE%_OOF':>9s} {'MAE':>7s} {'MBE':>7s} {'R2':>7s}")
