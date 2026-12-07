@@ -528,19 +528,19 @@
         <div class="grid-3">
           <div class="card">
             <h3>1. Validação Out-of-Fold</h3>
-            <p><strong>3.262</strong> pares históricos (<code>Realizado × Previsto</code>) gravados em <code>Fato_Prognose</code> com <code>erro_m3ha</code> e <code>erro_pct</code> para auditoria contínua.</p>
+            <p><strong>3.262</strong> pares históricos (<code>Realizado × Previsto</code>) gravados em <code>Fato_Prognose</code> com <code>vol_prev = 263,23 m³/ha</code> e <code>ica_prev = 60,63</code> para auditoria contínua.</p>
           </div>
           <div class="card">
             <h3>2. Prioridade de Colheita (+12m)</h3>
-            <p>Classificação das <strong>1.812</strong> parcelas da carteira recente em <em>Corte Prioritário</em> (<code>ICA &lt; IMA</code>), <em>Janela de Maturação</em> e <em>Crescimento</em>. <span class="pending">[REEXEC. 08]</span></p>
+            <p>Cenário <code>NORMAL</code> (<strong>1.812</strong> parcelas): <strong>772</strong> em <em>Corte Prioritário</em> (<code>395,2 m³/ha</code>), <strong>300</strong> em <em>Maturação</em> (<code>343,1</code>) e <strong>740</strong> em <em>Crescimento</em> (<code>226,7</code>).</p>
           </div>
           <div class="card">
-            <h3>3. Simulação Climática (3 Regimes)</h3>
-            <p>Projeção <code>+12m</code> sob <code>NORMAL</code>, <code>SECA_P10</code> e <code>CHUVOSO_P90</code> com o campeão não-linear <code>hist_gradient_boosting</code>. <span class="pending">[REEXEC. 08]</span></p>
+            <h3>3. Simulação Climática &amp; Features</h3>
+            <p><code>NORMAL</code> (<code>317,7</code>), <code>CHUVOSO_P90</code> (<code>320,3</code>) e <code>SECA_P10</code> (<code>321,3 m³/ha</code>). Top clima no campeão: <code>et_acum</code>, <code>rs_media</code> e <code>u2_media</code>.</p>
           </div>
         </div>
         <div class="highlight">
-          <strong>Estrutura validada em <code>Fato_Prognose</code>:</strong> <strong>8.698</strong> registros vinculados a <strong>4</strong> cenários em <code>Dim_Cenario_Prognose</code> (<strong>0 chaves órfãs</strong>; sanitização de <code>CICLO=100000</code> em 5 linhas de <em>São Leonardo I</em>).
+          <strong>Carga validada em <code>Fato_Prognose</code> (<code>hist_gradient_boosting</code>):</strong> <strong>8.698</strong> registros vinculados a <strong>4</strong> cenários em <code>Dim_Cenario_Prognose</code> (<strong>0 chaves órfãs</strong> nas 16 verificações).
         </div>
       </div>
       <div class="slide-footer">

@@ -124,8 +124,14 @@ Todas as **315/315 células** (`63` configurações × `5` dobras `GroupKFold` p
   - Mantendo o algoritmo campeão fixo (`hist_gradient_boosting`), o `RMSE%` caiu de **`8,38%`** (*Florestal Clássico*, 18 features) para **`7,77%`** (*Florestal + Clima Direto*, 25 features) e **`7,78%`** (*Florestal + Clima + Calculadas FAO-56*, 91 features) — redução de **-0,61 p.p.** no erro relativo atribuída diretamente à inclusão do bloco climático.
   - No `ridge_linear`, a engenharia agroclimática reduziu o `RMSE%` de **`8,58%`** (*Florestal Clássico*) para **`7,91%`** (*Calculadas*).
 - **Comparação seleção `FIXED` vs. `DYNAMIC` (`TOP_K_RELEVANCE` intra-fold):** os cenários dinâmicos superaram marginalmente os equivalentes fixos (`top_15_intra_fold`: `8,31%` vs. `top_15_eda_fixo`: `8,32%`; `top_5_intra_fold`: `9,12%` vs. `top_5_eda_fixo`: `9,16%`), demonstrando a proteção anti-*leakage*, mas perderam para os cenários completos com clima por descartarem covariáveis climáticas cuja contribuição é condicional/multivariada.
-- **Importância de variáveis (*Permutation Importance*) e carga atualizada em `Fato_Prognose`:**
-  - `[AGUARDANDO REEXECUÇÃO DE ml/08_gerar_fato_prognose.py COM hist_gradient_boosting]` — a carga atual no DuckDB (`Dim_Cenario_Prognose = 4`, `Fato_Prognose = 8.698` registros, 0 chaves órfãs, com sanitização de `CICLO = 100000` em 5 linhas de *São Leonardo I*) ainda reflete a execução anterior com `ridge_linear` e será atualizada com o novo campeão `hist_gradient_boosting`.
+- **Importância de variáveis (*Permutation Importance* — Top 10 do campeão `hist_gradient_boosting`):** `volumeha1` (`131,57`), `ba1` (`30,96`), `idade1` (`8,32`), `idade2` (`5,34`), `dap_medio1` (`3,62`), **`et_acum`** (`3,24`), **`rs_media`** (`2,35`), **`u2_media`** (`2,31`), `dap_std1` (`2,22`) e `dap_max1` (`2,07`) — evidenciando a presença direta de três variáveis climáticas (evapotranspiração acumulada, radiação solar e velocidade do vento) entre os 10 preditores mais relevantes.
+- **Carga preditiva validada no DuckDB (`ml/08_gerar_fato_prognose.py` — `dw/validate_dw.py` com 0 chaves órfãs nas 16 verificações):**
+  - Sanitização cadastral preventiva aplicada em 5 linhas de `Dim_Idade` de *São Leonardo I* (`CICLO = 100000` → `1`).
+  - **`Dim_Cenario_Prognose` (`4` registros)** e **`Fato_Prognose` (`8.698` registros)**:
+    - `OOF_HISTORICO / HISTORICO_REAL`: `3.262` pares (`vol_atual_medio = 205,40` → `vol_previsto_medio = 263,23 m³/ha`, `ica_previsto_medio = 60,63 m³/ha/ano`);
+    - `PROJECAO_FUTURA / NORMAL` (`+12m`): `1.812` parcelas (`266,46` → `317,73 m³/ha`, `ica_previsto_medio = 51,27 m³/ha/ano`);
+    - `PROJECAO_FUTURA / SECA_P10` (`+12m`): `1.812` parcelas (`266,46` → `321,25 m³/ha`, `ica_previsto_medio = 54,79 m³/ha/ano`);
+    - `PROJECAO_FUTURA / CHUVOSO_P90` (`+12m`): `1.812` parcelas (`266,46` → `320,33 m³/ha`, `ica_previsto_medio = 53,87 m³/ha/ano`).
 
 ---
 
@@ -198,7 +204,16 @@ O cruzamento entre `Fato_Clima` (95 projetos em Virginópolis/MG) e `Fato_Cresci
 
 ### 6.5 Planejamento Tático de Colheita e Simulação Climática (`Fato_Prognose`)
 
-> **[AGUARDANDO REEXECUÇÃO DE `ml/08_gerar_fato_prognose.py` COM `hist_gradient_boosting`]:** A estrutura de `Fato_Prognose` (`8.698` registros = `3.262` OOF históricos + `3 × 1.812` projeções `+12m` sob `NORMAL`, `SECA_P10` e `CHUVOSO_P90`) e a segmentação por `prioridade_colheita` (*Corte Prioritário `ICA < IMA`*, *Janela de Maturação `ICA ≈ IMA`* e *Manter em Crescimento `ICA > IMA`*) serão atualizadas nesta tabela assim que a carga preditiva for reexecutada com o novo modelo campeão (`hist_gradient_boosting` + `florestal_climatico_originais`).
+A projeção de horizonte **`+12 meses`** gerada pelo modelo campeão **`hist_gradient_boosting` + `florestal_climatico_originais`** sobre a carteira mais recente de `1.812` parcelas (cenário `NORMAL`) segmenta o plano tático de colheita pela relação `ICA_previsto` vs. `IMA_previsto`:
+
+| Classificação (`prioridade_colheita`) | Parcelas (`NORMAL`) | % da Carteira | Volume Previsto Médio (`m³/ha`) | Ação Recomendada |
+|---|---:|---:|---:|---|
+| **Corte Prioritário (`ICA < IMA`)** | **772** | **42,6%** | **395,15** | Programar colheita prioritária (povoamentos pós-ponto de corte) |
+| **Janela de Maturação (`ICA ≈ IMA`)** | **300** | **16,6%** | **343,05** | Monitorar para entrada na próxima janela operacional |
+| **Manter em Crescimento (`ICA > IMA`)** | **740** | **40,8%** | **226,69** | Manter em campo (crescimento marginal ainda acima da média) |
+
+- No histórico `OOF` (`3.262` pares), a classificação acompanha o perfil etário mais jovem da série completa (`1.989` em crescimento, `549` em maturação e `724` em corte prioritário).
+- Entre os três regimes climáticos simulados (`NORMAL`: `317,73 m³/ha`; `CHUVOSO_P90`: `320,33 m³/ha`; `SECA_P10`: `321,25 m³/ha`), a amplitude média agregada é moderada (`~3,5 m³/ha`), refletindo o peso dominante do estoque inicial (`volumeha1`, `ba1`) e da radiação/evapotranspiração (`et_acum`, `rs_media`) em modelos treinados sobre observações históricas de campo.
 
 ---
 
