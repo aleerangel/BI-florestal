@@ -105,8 +105,6 @@ BI-florestal/
 ├── .gitignore                              # Regras de exclusão (dados privados, .venv, DuckDB, etc.)
 ├── README.md                               # Documentação principal do projeto
 ├── requirements.txt                        # Dependências Python (ETL, DuckDB, ML, Streamlit/Plotly)
-├── Trabalho 01-Arquitetura de BI.pdf       # Enunciado oficial do trabalho (COM11075)
-├── modelo_estrela.pdf                      # Diagrama do modelo multidimensional base
 ├── dados/
 │   ├── dados_florestais_brutos/            # [IGNORADO NO GIT] Planilhas privadas do IFC (2006–2012)
 │   ├── publicos/                           # Coordenadas dos projetos e série mensal BR-DWGD (GEE)
@@ -131,12 +129,14 @@ BI-florestal/
 ├── dashboards/
 │   └── [AGUARDANDO FASE 3/4]               # Aplicação Streamlit + Plotly (≥ 5 dashboards conectados ao DuckDB)
 ├── apresentacoes/
+│   ├── apresentacao_etapa2.html            # Slides da apresentação da Etapa 2 (ETL & DW)
 │   └── apresentacao_etapa3.html            # Slides da defesa final (Etapa 3 • HTML/PDF)
 ├── referencias/
 │   └── fundamentacao_modelos_prognose.md   # Fundamentação empírica e bibliográfica dos modelos de ML
 └── docs/
     ├── Proposta_BI.pdf                     # Apresentação da Etapa 1 (Proposta & KPIs)
-    ├── apresentacao_etapa2.html            # Slides da apresentação da Etapa 2 (ETL & DW)
+    ├── Trabalho 01-Arquitetura de BI.pdf   # Enunciado oficial do trabalho (COM11075)
+    ├── modelo_estrela.pdf                  # Diagrama do modelo multidimensional base
     ├── relatorio_etl.md                    # Relatório auditável do ETL (antes × depois e carga)
     └── relatorio_etapa3_resultados.md      # Relatório técnico-gerencial da Etapa 3 (ML + BI + Insights)
 ```
