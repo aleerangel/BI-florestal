@@ -56,38 +56,45 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 
 ## 4. Arquitetura da Solução e Modelo Multidimensional
 
-### Fluxo da Arquitetura
-1. **Fontes:** Planilhas IFC privadas (`.xlsx`) + série climática BR-DWGD extraída via Google Earth Engine (`.csv`) + tabela de coordenadas dos talhões.
-2. **ETL (`Python` + `Pandas` + `NumPy`):** limpeza, padronização de datas e decimais, tratamento de nulos/outliers, geração de chaves substitutas (`SK_*`), integração espaço-temporal, enriquecimento biométrico/agroclimático e carga no DuckDB.
+### Fluxo da Arquitetura Final (Etapa 3)
+1. **Fontes:** Planilhas IFC privadas (`.xlsx`) + série climática BR-DWGD extraída via Google Earth Engine (`.csv`) + coordenadas geográficas dos projetos (`dados/publicos/projetos_coordenadas.csv`).
+2. **ETL (`Python` + `Pandas` + `NumPy`):** limpeza, padronização de datas e decimais, tratamento de nulos/outliers, geração de chaves substitutas (`SK_*`), integração espaço-temporal, expansão de volume por área basal, enriquecimento biométrico/agroclimático e carga no DuckDB.
 3. **Armazenamento:**
-   - **Data Warehouse (`DuckDB`):** constelação de fatos com `5` dimensões e `2` tabelas fato.
-   - **Datasets para ML (`CSV`):** bases tratadas para treinamento e avaliação de modelos preditivos.
-4. **Camada Analítica:**
-   - **BI Descritivo:** dashboards para análise de estoque, crescimento (ICA × IMA), clima e mortalidade.
-   - **ML:** modelos de prognose florestal treinados e avaliados nos 7 cenários (`ml/`) com o `experimental-ml-framework`.
-   - **BI Preditivo (ML → BI):** após a seleção do modelo e cenário vencedor, suas projeções alimentam o DW (ex.: `Fato_Prognose`) para exibir estoque futuro, Realizado × Previsto, prioridade de colheita e simulação climática nos dashboards.
+   - **Data Warehouse (`DuckDB` — `dw/bi_florestal.duckdb`):** constelação de fatos evoluída com **`6` dimensões**, **`5` tabelas fato**, **`15` índices analíticos** e **`2` views de BI** (0 chaves órfãs nas 16 checagens de integridade).
+   - **Datasets para ML (`CSV`):** base tratada `dados/processados/dataset_ml_prognose.csv` (`3.262` pares × `100` colunas) para treinamento e avaliação sob `5-fold GroupKFold` por `TALHAO`.
+4. **Camada Analítica e Preditiva (`ML → BI`):**
+   - **Machine Learning (`ml/`):** benchmark de **7 cenários × 9 modelos** (`63` configurações) utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework), com fundamentação em [`referencias/fundamentacao_modelos_prognose.md`](referencias/fundamentacao_modelos_prognose.md).
+   - **Integração Preditiva (`Fato_Prognose`):** projeções *out-of-fold*, estoque futuro, prioridade de colheita e simulação climática gravados diretamente no DuckDB.
+   - **Dashboards Interativos (`dashboards/` — `Streamlit + Plotly`):** camada de BI conectada diretamente ao DuckDB (≥ 5 painéis cobrindo estoque, mapa geográfico, curvas ICA × IMA, clima/secas, sobrevivência entre safras e prognose ML).
 
-### Modelo Multidimensional (Constelação de Fatos)
-- **Dimensões:**
+> **Nota sobre a evolução arquitetural:** em relação à proposta inicial da Etapa 1 (`PostgreSQL` + `Power BI`), a arquitetura final consolidou-se em **`DuckDB` + `experimental-ml-framework` + `Streamlit/Plotly`**, garantindo 100% de reprodutibilidade local/multiplataforma, zero configuração de servidor e integração nativa entre BI descritivo e simulação preditiva. Os detalhes estão documentados em [`docs/relatorio_etapa3_resultados.md`](docs/relatorio_etapa3_resultados.md).
+
+### Modelo Multidimensional (Constelação de Fatos Completa)
+- **Dimensões (`6`):**
   - `Dim_Tempo` (`SK_Tempo`, `Data_Medicao`, `Ano_IFC`, `Ano`, `Mes`)
-  - `Dim_Localizacao` (`SK_Localizacao`, `PROJETO`, `COD_TALHAO`, `TALHAO`, `Parcela`, `Area`, `AreaCorr`)
+  - `Dim_Localizacao` (`SK_Localizacao`, `PROJETO`, `COD_TALHAO`, `TALHAO`, `Parcela`, `Area`, `AreaCorr`, `Latitude`, `Longitude`, `Ano_Plantio`)
   - `Dim_Idade` (`SK_Idade`, `IDADE`, `Idade_Anos`, `Fase_Desenvolvimento`, `ROT`, `CICLO`)
   - `Dim_Silvicultura` (`SK_Silvicultura`, `MG`, `ESPACAMENTO`)
   - `Dim_Fuste` (`SK_Fuste`, `Cova`, `Fuste`, `Fila`, `Codigos`)
-- **Fatos:**
-  - `Fato_Inventario_Fuste` (`SK_Tempo`, `SK_Idade`, `SK_Localizacao`, `SK_Silvicultura`, `SK_Fuste`, `DAP`, `AltObs`, `Volume_m3`)
-  - `Fato_Clima` (`SK_Tempo`, `SK_Localizacao`, `pr`, `ET`, `RH`, `u2`, `Rs`, `Tmax`, `Tmin`)
+  - `Dim_Cenario_Prognose` (`SK_Cenario_Prognose`, `tipo_registro`, `cenario_clima`, `scenario_id`, `model_id`, `horizonte_meses`)
+- **Fatos (`5`):**
+  - `Fato_Inventario_Fuste` (`180.278` registros): `SK_Tempo`, `SK_Idade`, `SK_Localizacao`, `SK_Silvicultura`, `SK_Fuste`, `DAP`, `AltObs`, `Volume_m3`
+  - `Fato_Clima` (`7.980` registros): `SK_Tempo`, `SK_Localizacao`, `pr`, `ET`, `RH`, `u2`, `Rs`, `Tmax`, `Tmin`
+  - `Fato_Inventario_Parcela` (`5.135` registros): agregação por parcela com volume expandido por área basal (`volumeha`), `ima`, `ba_ha`, `nha`, `hd`, contagens por código de fuste e `sobrevivencia_cova_pct`
+  - `Fato_Crescimento_Parcela` (`3.262` registros): transições válidas `t1 → t2` com `ica`, `ima1`, `ima2`, `sobrevivencia_pct` e índices agroclimáticos no intervalo
+  - `Fato_Prognose` (`[AGUARDANDO FASE 3/4]` registros): camada preditiva `ML → BI` com `volumeha_atual`, `volumeha_real`, `volumeha_previsto`, `erro_m3ha`, `erro_pct`, `ima_previsto`, `ica_previsto` e `prioridade_colheita`
+- **Views Analíticas (`2`):** `vw_clima_anual_projeto` e `vw_curvas_ica_ima`.
 
 ---
 
 ## 5. Tecnologias Empregadas
 
-- **Linguagem:** Python (`3.15+`)
+- **Linguagem:** Python (`3.12+`)
 - **ETL & Análise de Dados:** `pandas`, `numpy`, `openpyxl`
 - **Extração Climática:** `earthengine-api` (Google Earth Engine)
-- **Data Warehouse (SGBD):** `DuckDB`
+- **Data Warehouse (SGBD OLAP):** `DuckDB`
 - **Machine Learning:** `scikit-learn`, `experimental-ml-framework`
-- **Business Intelligence:** Power BI / ferramenta de BI conectada ao DuckDB
+- **Business Intelligence & Visualização:** `Streamlit`, `Plotly`
 
 ---
 
@@ -95,36 +102,48 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 
 ```text
 BI-florestal/
-├── .gitignore                          # Regras de exclusão (dados privados, .venv, DuckDB, etc.)
-├── README.md                           # Documentação principal do projeto
-├── requirements.txt                    # Dependências Python (inclui experimental-ml-framework)
-├── Trabalho 01-Arquitetura de BI.pdf   # Enunciado oficial do trabalho
-├── modelo_estrela.pdf                  # Diagrama do modelo multidimensional (constelação de fatos)
+├── .gitignore                              # Regras de exclusão (dados privados, .venv, DuckDB, etc.)
+├── README.md                               # Documentação principal do projeto
+├── requirements.txt                        # Dependências Python (ETL, DuckDB, ML, Streamlit/Plotly)
+├── Trabalho 01-Arquitetura de BI.pdf       # Enunciado oficial do trabalho (COM11075)
+├── modelo_estrela.pdf                      # Diagrama do modelo multidimensional base
 ├── dados/
-│   ├── dados_florestais_brutos/        # [IGNORADO NO GIT] Planilhas privadas do IFC (2006–2012)
-│   ├── publicos/                       # Coordenadas dos projetos e série mensal BR-DWGD (GEE)
-│   └── processados/                    # [IGNORADO NO GIT] Staging intermediário, dataset ML e EDA
+│   ├── dados_florestais_brutos/            # [IGNORADO NO GIT] Planilhas privadas do IFC (2006–2012)
+│   ├── publicos/                           # Coordenadas dos projetos e série mensal BR-DWGD (GEE)
+│   └── processados/                        # [IGNORADO NO GIT] Staging, dataset ML, EDA e resultados ML
 ├── etl/
-│   ├── extract_br_dwgd.py              # Extração climática mensal via Google Earth Engine
-│   ├── extract.py                      # Etapa Extract (leitura IFC bruto + BR-DWGD -> staging)
-│   ├── transform.py                    # Etapa Transform (limpeza, padronização, enriquecimento ML)
-│   ├── load.py                         # Etapa Load (carga no DuckDB + relatório de auditoria)
-│   └── run_etl.py                      # Orquestrador completo (Extract -> Transform -> Load)
+│   ├── extract_br_dwgd.py                  # Extração climática mensal via Google Earth Engine
+│   ├── extract.py                          # Etapa Extract (leitura IFC bruto + BR-DWGD -> staging)
+│   ├── transform.py                        # Etapa Transform (limpeza, padronização, parcelas e ML CSV)
+│   ├── load.py                             # Etapa Load (carga no DuckDB + relatório de auditoria)
+│   └── run_etl.py                          # Orquestrador completo (Extract -> Transform -> Load)
 ├── dw/
-│   ├── schema.sql                      # DDL das 5 dimensões, 2 fatos e índices no DuckDB
-│   ├── validate_dw.py                  # Auditoria pós-carga (contagens, 0 chaves órfãs e KPIs)
-│   └── bi_florestal.duckdb             # [IGNORADO NO GIT] Banco DuckDB gerado pelo ETL
-├── ml/                                 # [Etapa 3 / ML] Experimentos com experimental-ml-framework
-├── dashboards/                         # [Etapa 3 / BI] Dashboards gerenciais conectados ao DuckDB
+│   ├── schema.sql                          # DDL das 6 dimensões, 5 fatos, 15 índices e 2 views no DuckDB
+│   ├── validate_dw.py                      # Auditoria pós-carga (contagens, 16 FKs, coordenadas e KPIs)
+│   └── bi_florestal.duckdb                 # [IGNORADO NO GIT] Banco DuckDB gerado pelo ETL + ML
+├── ml/
+│   ├── config.py                           # Configurações de caminhos, alvo e colunas ignoradas
+│   ├── 01_carregar_dados.py                # Carregamento imutável e prevenção de data leakage
+│   ├── 02_analise_inicial.py               # Perfilamento inicial (Etapa 1B do framework)
+│   ├── 03_explorar_features.py             # Associação atributo-alvo e matriz de multicolinearidade
+│   ├── 04_definir_cenarios.py              # Catálogo de 7 cenários (5 FIXED + 2 DYNAMIC)
+│   └── [AGUARDANDO FASE 3/4]               # Scripts de treino/avaliação (63 configs) e carga Fato_Prognose
+├── dashboards/
+│   └── [AGUARDANDO FASE 3/4]               # Aplicação Streamlit + Plotly (≥ 5 dashboards conectados ao DuckDB)
+├── apresentacoes/
+│   └── apresentacao_etapa3.html            # Slides da defesa final (Etapa 3 • HTML/PDF)
+├── referencias/
+│   └── fundamentacao_modelos_prognose.md   # Fundamentação empírica e bibliográfica dos modelos de ML
 └── docs/
-    ├── Proposta_BI.pdf                    # Apresentação da Etapa 1
-    ├── apresentacao_etapa2.html           # Slides da apresentação da Etapa 2 (ETL & DW)
-    └── relatorio_etl.md                   # Relatório auditável (antes × depois, carga e dificuldades)
+    ├── Proposta_BI.pdf                     # Apresentação da Etapa 1 (Proposta & KPIs)
+    ├── apresentacao_etapa2.html            # Slides da apresentação da Etapa 2 (ETL & DW)
+    ├── relatorio_etl.md                    # Relatório auditável do ETL (antes × depois e carga)
+    └── relatorio_etapa3_resultados.md      # Relatório técnico-gerencial da Etapa 3 (ML + BI + Insights)
 ```
 
 ---
 
-## 7. Como Reproduzir e Executar o Pipeline
+## 7. Como Reproduzir e Executar a Solução
 
 1. **Clonar o repositório:**
    ```bash
@@ -145,7 +164,7 @@ BI-florestal/
 
 4. **Dados privados:**
    - Por restrição de confidencialidade, os arquivos brutos do inventário florestal (`dados/dados_florestais_brutos/*.xlsx`) não são versionados no GitHub. Para execução completa do ETL, posicione as planilhas nessa pasta localmente.
-   - Os dados climáticos públicos (`dados/publicos/br_dwgd_mensal.csv`) e todos os scripts do pipeline estão disponíveis no repositório.
+   - Os dados climáticos públicos (`dados/publicos/br_dwgd_mensal.csv`), as coordenadas (`dados/publicos/projetos_coordenadas.csv`) e todos os scripts do pipeline estão disponíveis no repositório.
 
 5. **Executar o ETL e validar o Data Warehouse:**
    - **Execução completa (orquestrador):**
@@ -160,3 +179,30 @@ BI-florestal/
      python etl/load.py
      python dw/validate_dw.py
      ```
+
+6. **Executar o pipeline de EDA, Machine Learning e carga de `Fato_Prognose`:**
+   ```bash
+   python ml/01_carregar_dados.py
+   python ml/02_analise_inicial.py
+   python ml/03_explorar_features.py
+   python ml/04_definir_cenarios.py
+   # [AGUARDANDO FASE 3/4]: comandos de execução dos experimentos (7 cenários × 9 modelos) e carga em Fato_Prognose
+   ```
+
+7. **Iniciar os dashboards interativos (Streamlit + Plotly):**
+   ```bash
+   # [AGUARDANDO FASE 3/4]: comando final para iniciar a aplicação (ex.: streamlit run dashboards/app.py)
+   ```
+
+---
+
+## 8. Checklist de Aderência ao Edital (`COM11075`)
+
+- [x] **Bases de dados públicas/integradas e justificadas** (IFC + BR-DWGD/GEE, `docs/Proposta_BI.pdf`)
+- [x] **KPIs e perguntas analíticas definidas** (5 KPIs e 5 perguntas analíticas)
+- [x] **Modelo multidimensional implementado** (Constelação de Fatos: 6 dimensões + 5 fatos + 2 views em `dw/schema.sql`)
+- [x] **Processo de ETL reexecutável em Python + auditoria pós-carga** (`etl/`, `dw/validate_dw.py`, `docs/relatorio_etl.md`)
+- [ ] **Benchmark de ML e camada preditiva (`Fato_Prognose`) carregada** (`[AGUARDANDO FASE 3/4]`)
+- [ ] **Mínimo de 5 dashboards interativos respondendo às KPIs** (`dashboards/` — `[AGUARDANDO FASE 3/4]`)
+- [x] **Organização de pastas exigida no GitHub** (`dados/`, `docs/`, `etl/`, `dw/`, `ml/`, `dashboards/`, `apresentacoes/`, `referencias/`, `README.md`)
+- [x] **Documentação final e slides da Etapa 3** (`docs/relatorio_etapa3_resultados.md`, `apresentacoes/apresentacao_etapa3.html`)
