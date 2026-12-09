@@ -6,7 +6,7 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 
 ## 1. Objetivos
 
-- Integrar dados de **Inventário Florestal Contínuo (IFC)** e dados **meteorológicos diários (BR-DWGD)** em um **Data Warehouse** multidimensional (constelação de fatos).
+- Integrar dados de **Inventário Florestal Contínuo (IFC)** e dados meteorológicos **mensais (BR-DWGD)** em um **Data Warehouse** multidimensional (constelação de fatos).
 - Construir um processo de **ETL reexecutável em Python**, com limpeza, padronização, integração espacial/temporal, tratamento de inconsistências e geração de logs de transformação.
 - Disponibilizar:
   - **Camada analítica para BI:** banco **DuckDB** populado com as tabelas fato e dimensão para alimentar dashboards gerenciais.
@@ -45,6 +45,16 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 - **Balanço Hídrico Acumulado:**
   $$\text{Balanço Hídrico} = \sum (pr_t - ET_t)$$
 
+`volumeha` é o estoque comercial estimado por hectare. Nas campanhas com cubagem incompleta, o volume medido na parcela é expandido pela razão entre a área basal total e a área basal das árvores com volume medido; depois, o total é convertido para hectare. Portanto, volumeha, IMA e ICA são estimativas derivadas, não medições diretas completas em todas as árvores. `idade` é expressa em meses e dividida por 12 para converter em anos. O **IMA** representa o estoque acumulado por hectare dividido pela idade desde o plantio. O **ICA** representa a variação de estoque entre duas medições dividida pelo tempo entre elas. Assim, IMA resume a produtividade média até uma idade e ICA descreve o incremento observado no intervalo. No ETL, os pares usados para calcular ICA têm intervalo entre 6 e 24 meses.
+
+**Exemplo:** se uma parcela passa de 250 para 310 m³/ha entre 60 e 72 meses, o IMA em `t2` é `310 / 6 = 51,7 m³/ha/ano`; o ICA do intervalo é `(310 - 250) / 1 = 60 m³/ha/ano`.
+
+**Como entram as previsões:** o modelo de ML prevê `volumeha` no alvo. `ima_previsto` e `ica_previsto` são calculados depois dessa previsão, usando a idade alvo, o volume atual e o intervalo — eles não são alvos previstos diretamente pelo modelo. Para as projeções futuras, o horizonte é de 12 meses; portanto, `ica_previsto = volumeha_previsto - volumeha_atual`. O script limita a previsão futura a pelo menos 95% do estoque atual (`max(previsão do modelo, 0,95 × volume atual)`), permitindo no máximo uma queda projetada de 5% nesse horizonte. Nas previsões históricas OOF, a saída do modelo é limitada a zero, sem esse piso de 95%.
+
+O cruzamento `ICA = IMA` é usado como **referência de dinâmica de crescimento**, não como regra universal ou decisão automática de colheita. A interpretação operacional também depende da idade, do cenário e dos demais critérios de manejo.
+
+Na classificação gravada em `Fato_Prognose`, a regra é aplicada nesta ordem: **Corte Prioritário** quando `ICA_previsto < IMA_previsto` e a idade-alvo é de pelo menos 60 meses; caso contrário, **Janela de Maturação** quando `ICA_previsto ≤ 1,15 × IMA_previsto` e a idade-alvo é de pelo menos 48 meses; nos demais casos, **Manter em Crescimento**. Por causa desses limites de idade e da ordem das condições, o último rótulo significa “não classificado nas duas prioridades anteriores”; em parcelas mais jovens ele pode ocorrer mesmo com `ICA_previsto < IMA_previsto`.
+
 ### Perguntas Analíticas
 1. Qual é o estoque de madeira disponível (volume/ha e área basal) por projeto, talhão, rotação, ciclo e material genético?
 2. Em que idade ocorre o cruzamento entre **ICA** e **IMA** (ponto técnico de corte) para cada material genético e talhão?
@@ -60,7 +70,7 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 1. **Fontes:** Planilhas IFC privadas (`.xlsx`) + série climática BR-DWGD extraída via Google Earth Engine (`.csv`) + coordenadas geográficas dos projetos (`dados/publicos/projetos_coordenadas.csv`).
 2. **ETL (`Python` + `Pandas` + `NumPy`):** limpeza, padronização de datas e decimais, tratamento de nulos/outliers, geração de chaves substitutas (`SK_*`), integração espaço-temporal, expansão de volume por área basal, enriquecimento biométrico/agroclimático e carga no DuckDB.
 3. **Armazenamento:**
-   - **Data Warehouse (`DuckDB` — `dw/bi_florestal.duckdb`):** constelação de fatos evoluída com **`6` dimensões**, **`5` tabelas fato**, **`15` índices analíticos** e **`2` views de BI** (0 chaves órfãs nas 16 checagens de integridade).
+   - **Data Warehouse (`DuckDB` — `dw/bi_florestal.duckdb`):** constelação de fatos evoluída com **`6` dimensões**, **`5` tabelas fato**, **`15` índices analíticos** e **`2` views de BI** (0 chaves órfãs nas 22 checagens de integridade referencial).
    - **Datasets para ML (`CSV`):** base tratada `dados/processados/dataset_ml_prognose.csv` (`3.262` pares × `100` colunas) para treinamento e avaliação sob `5-fold GroupKFold` por `TALHAO`.
 4. **Camada Analítica e Preditiva (`ML → BI`):**
    - **Machine Learning (`ml/`):** benchmark de **7 cenários × 9 modelos** (`63` configurações) utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework), com fundamentação em [`referencias/fundamentacao_modelos_prognose.md`](referencias/fundamentacao_modelos_prognose.md).
@@ -72,7 +82,7 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 
 ### Modelo Multidimensional (Constelação de Fatos Completa)
 
-Diagrama ER do schema final, com dimensões, fatos, chaves e medidas principais: [`docs/schema_constelacao.mmd`](docs/schema_constelacao.mmd) (Mermaid).
+Diagrama ER do schema final, com dimensões, fatos, chaves e medidas principais: [`docs/schema_constelacao.mmd`](docs/schema_constelacao.mmd) (Mermaid). Para visualizar, abra o arquivo no GitHub ou cole o conteúdo no [Mermaid Live Editor](https://mermaid.live).
 
 - **Dimensões (`6`):**
   - `Dim_Tempo` (`SK_Tempo`, `Data_Medicao`, `Ano_IFC`, `Ano`, `Mes`)
@@ -121,7 +131,7 @@ BI-florestal/
 │   └── run_etl.py                          # Orquestrador completo (Extract -> Transform -> Load)
 ├── dw/
 │   ├── schema.sql                          # DDL das 6 dimensões, 5 fatos, 15 índices e 2 views no DuckDB
-│   ├── validate_dw.py                      # Auditoria pós-carga (contagens, 16 FKs, coordenadas e KPIs)
+│   ├── validate_dw.py                      # Auditoria pós-carga (contagens, 22 referências, coordenadas e KPIs)
 │   └── bi_florestal.duckdb                 # [IGNORADO NO GIT] Banco DuckDB gerado pelo ETL + ML
 ├── ml/
 │   ├── config.py                           # Configurações de caminhos, alvo e colunas ignoradas
@@ -153,15 +163,11 @@ BI-florestal/
 │       ├── p04_sobrevivencia_safras.py     # Dashboard 4: Sobrevivência, Fuste (N/D/F/M/Q/B) e Safras
 │       ├── p05_auditoria_ml.py             # Dashboard 5: Auditoria Científica dos Modelos (ML)
 │       └── p06_colheita_simulacao.py       # Dashboard 6: Colheita Tática (+12m) & Simulador Climático
-├── apresentacoes/
-│   ├── apresentacao_etapa2.html            # Slides da apresentação da Etapa 2 (ETL & DW)
-│   └── apresentacao_etapa3.html            # Slides da defesa final (Etapa 3 • HTML/PDF)
 ├── referencias/
 │   └── fundamentacao_modelos_prognose.md   # Fundamentação empírica e bibliográfica dos modelos de ML
 └── docs/
-    ├── Proposta_BI.pdf                     # Apresentação da Etapa 1 (Proposta & KPIs)
     ├── Trabalho 01-Arquitetura de BI.pdf   # Enunciado oficial do trabalho (COM11075)
-    ├── modelo_estrela.pdf                  # Diagrama do modelo multidimensional base
+    ├── schema_constelacao.mmd              # Diagrama ER final (Mermaid)
     ├── relatorio_etl.md                    # Relatório auditável do ETL (antes × depois e carga)
     └── relatorio_etapa3_resultados.md      # Relatório técnico-gerencial da Etapa 3 (ML + BI + Insights)
 ```

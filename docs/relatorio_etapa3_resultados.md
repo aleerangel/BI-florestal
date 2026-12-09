@@ -10,7 +10,7 @@
 
 A **Etapa 3** consolida o ciclo completo da arquitetura de **Business Intelligence (BI)** e **Machine Learning (ML)** proposta na Etapa 1 e estruturada no Data Warehouse da Etapa 2. A solução integra dados de **Inventário Florestal Contínuo (IFC, 2006–2012)** da região de Virginópolis/MG à série meteorológica pública **BR-DWGD** (UFES / Google Earth Engine), entregando:
 
-- **Data Warehouse DuckDB evoluído (Constelação de Fatos):** `6` dimensões conformadas, `5` tabelas fato (`180.278` fustes, `5.135` parcelas expandidas, `3.262` transições `t1 → t2`, `7.980` registros climáticos mensais e camada preditiva `Fato_Prognose` com **`8.698`** registros vinculados a **`4`** cenários em `Dim_Cenario_Prognose`), `15` índices analíticos e `2` views de BI, com **0 chaves órfãs** nas 16 verificações de integridade referencial e **100% de cobertura geográfica** (`Latitude`/`Longitude`) em `Dim_Localizacao`.
+- **Data Warehouse DuckDB evoluído (Constelação de Fatos):** `6` dimensões conformadas, `5` tabelas fato (`180.278` fustes, `5.135` parcelas expandidas, `3.262` transições `t1 → t2`, `7.980` registros climáticos mensais e camada preditiva `Fato_Prognose` com **`8.698`** registros vinculados a **`4`** cenários em `Dim_Cenario_Prognose`), `15` índices analíticos e `2` views de BI, com **0 chaves órfãs nas 22 verificações** de integridade referencial e **100% de cobertura geográfica** (`Latitude`/`Longitude`) em `Dim_Localizacao`.
 - **Pipeline de Prognose Florestal (ML):** benchmark sistemático de **7 cenários de atributos × 9 algoritmos** (`63` configurações, `315/315` ajustes de dobras sem falhas) sob validação cruzada espacial `5-fold GroupKFold` agrupada por `TALHAO` (`715` grupos), utilizando o [`experimental-ml-framework`](https://github.com/aleerangel/experimental-ml-framework) (commit `04340e8`).
   - **Modelo e cenário vencedor:** `hist_gradient_boosting` + `florestal_climatico_originais` (`25` variáveis florestais + climáticas diretas no intervalo `[t1, t2]`), praticamente empatado com `hist_gradient_boosting` + `florestal_climatico_calculadas` (`RMSE% = 7,78%`, menor `MAE = 13,93 m³/ha`).
   - **Métricas fora da amostra (`GroupKFold`):** `RMSE% = 7,77%` (`7,84%` OOF), `R² = 0,9708`, `MAE = 14,07 m³/ha`, `MBE = -0,05 m³/ha` (redução de **1,54 p.p.** no `RMSE%` frente ao baseline biométrico clássico de Clutter).
@@ -20,7 +20,7 @@ A **Etapa 3** consolida o ciclo completo da arquitetura de **Business Intelligen
 
 ## 2. Evolução da Arquitetura Final (Etapa 1 → Etapa 3)
 
-Durante o desenvolvimento incremental do projeto, a arquitetura originalmente esboçada na Etapa 1 (`docs/Proposta_BI.pdf`) foi modernizada para maximizar **reprodutibilidade local**, **desempenho analítico OLAP**, **integração nativa com Python/ML** e **portabilidade em ambiente Linux/open-source**:
+Durante o desenvolvimento incremental do projeto, a arquitetura originalmente esboçada na proposta da Etapa 1 foi modernizada para maximizar **reprodutibilidade local**, **desempenho analítico OLAP**, **integração nativa com Python/ML** e **portabilidade em ambiente Linux/open-source**. O arquivo da proposta inicial não está incluído na versão atual do repositório:
 
 | Componente | Proposta Inicial (Etapa 1) | Arquitetura Final (Etapa 3) | Justificativa Técnica da Mudança |
 |---|---|---|---|
@@ -75,11 +75,13 @@ O esquema final definido em `dw/schema.sql` expande a constelação de fatos ori
 | `Dim_Silvicultura` | Dimensão Conformada | 267 | PK íntegra |
 | `Dim_Fuste` | Dimensão Conformada | 1.909 | PK íntegra |
 | `Dim_Cenario_Prognose` | Dimensão Preditiva | 4 | PK íntegra |
-| `Fato_Inventario_Fuste` | Fato Descritivo (Fuste) | 180.278 | 0 chaves órfãs (5 FKs) |
-| `Fato_Clima` | Fato Climático (Mensal/Projeto) | 7.980 | 0 chaves órfãs (2 FKs) |
-| `Fato_Inventario_Parcela` | Fato Analítico (Parcela Expandida) | 5.135 | 0 chaves órfãs (4 FKs) |
-| `Fato_Crescimento_Parcela` | Fato Analítico (Transição `t1 → t2`) | 3.262 | 0 chaves órfãs (3 FKs) |
-| `Fato_Prognose` | Fato Preditivo (`ML → BI`) | 8.698 | 0 chaves órfãs (2 FKs) |
+| `Fato_Inventario_Fuste` | Fato Descritivo (Fuste) | 180.278 | 0 órfãs (5/5 referências verificadas) |
+| `Fato_Clima` | Fato Climático (Mensal/Projeto) | 7.980 | 0 órfãs (2/2 referências verificadas) |
+| `Fato_Inventario_Parcela` | Fato Analítico (Parcela Expandida) | 5.135 | 0 órfãs (4/4 referências verificadas) |
+| `Fato_Crescimento_Parcela` | Fato Analítico (Transição `t1 → t2`) | 3.262 | 0 órfãs (6/6 referências verificadas) |
+| `Fato_Prognose` | Fato Preditivo (`ML → BI`) | 8.698 | 0 órfãs (5/5 referências verificadas) |
+
+O validador executa **22 verificações de referências estrangeiras**: 5 em `Fato_Inventario_Fuste`, 2 em `Fato_Clima`, 4 em `Fato_Inventario_Parcela`, 6 em `Fato_Crescimento_Parcela` e 5 em `Fato_Prognose`. Esse total conta colunas de FK; dimensões e contagens são auditadas separadamente.
 
 ---
 
@@ -119,19 +121,21 @@ Todas as **315/315 células** (`63` configurações × `5` dobras `GroupKFold` p
 ### 4.3 Modelo Vencedor, Análise de Ganho Climático e Integração `ML → BI`
 
 - **Modelo e cenário vencedor:** **`hist_gradient_boosting`** no cenário **`florestal_climatico_originais`** (`25` variáveis), atingindo **`RMSE% = 7,77%`**, **`R² = 0,9708`** e viés virtualmente nulo (`MBE = -0,05 m³/ha`). Em segundo lugar, praticamente empatado, ficou o próprio `hist_gradient_boosting` no cenário `florestal_climatico_calculadas` (`RMSE% = 7,78%`, menor `MAE = 13,93 m³/ha`, `R² = 0,9707`).
-- **Ganho sobre o paradigma clássico de Clutter (`clutter_log_ridge` + `florestal_classico_originais`, `RMSE% = 9,30%`, `R² = 0,9581`):** redução de **1,54 pontos percentuais** no `RMSE%` (queda de `4,04 m³/ha` no `RMSE` absoluto), comprovando a superioridade dos ensembles de boosting com covariáveis climáticas sobre a formulação paramétrica clássica.
+- **Ganho sobre a referência biométrica clássica de Clutter (`clutter_log_ridge` + `florestal_classico_originais`, `RMSE% = 9,30%`, `R² = 0,9581`):** redução de **1,54 pontos percentuais** no `RMSE%` (queda de `4,04 m³/ha` no `RMSE` absoluto) neste benchmark e protocolo. O resultado compara as configurações avaliadas; não demonstra superioridade universal fora desta base.
 - **Análise de ganho climático:**
   - Mantendo o algoritmo campeão fixo (`hist_gradient_boosting`), o `RMSE%` caiu de **`8,38%`** (*Florestal Clássico*, 18 features) para **`7,77%`** (*Florestal + Clima Direto*, 25 features) e **`7,78%`** (*Florestal + Clima + Calculadas FAO-56*, 91 features) — redução de **-0,61 p.p.** no erro relativo atribuída diretamente à inclusão do bloco climático.
   - No `ridge_linear`, a engenharia agroclimática reduziu o `RMSE%` de **`8,58%`** (*Florestal Clássico*) para **`7,91%`** (*Calculadas*).
 - **Comparação seleção `FIXED` vs. `DYNAMIC` (`TOP_K_RELEVANCE` intra-fold):** os cenários dinâmicos superaram marginalmente os equivalentes fixos (`top_15_intra_fold`: `8,31%` vs. `top_15_eda_fixo`: `8,32%`; `top_5_intra_fold`: `9,12%` vs. `top_5_eda_fixo`: `9,16%`), demonstrando a proteção anti-*leakage*, mas perderam para os cenários completos com clima por descartarem covariáveis climáticas cuja contribuição é condicional/multivariada.
 - **Importância de variáveis (*Permutation Importance* — Top 10 do campeão `hist_gradient_boosting`):** `volumeha1` (`131,57`), `ba1` (`30,96`), `idade1` (`8,32`), `idade2` (`5,34`), `dap_medio1` (`3,62`), **`et_acum`** (`3,24`), **`rs_media`** (`2,35`), **`u2_media`** (`2,31`), `dap_std1` (`2,22`) e `dap_max1` (`2,07`) — evidenciando a presença direta de três variáveis climáticas (evapotranspiração acumulada, radiação solar e velocidade do vento) entre os 10 preditores mais relevantes.
-- **Carga preditiva validada no DuckDB (`ml/08_gerar_fato_prognose.py` — `dw/validate_dw.py` com 0 chaves órfãs nas 16 verificações):**
+- **Carga preditiva validada no DuckDB (`ml/08_gerar_fato_prognose.py` — `dw/validate_dw.py` com 0 chaves órfãs nas 22 verificações):**
   - Sanitização cadastral preventiva aplicada em 5 linhas de `Dim_Idade` de *São Leonardo I* (`CICLO = 100000` → `1`).
   - **`Dim_Cenario_Prognose` (`4` registros)** e **`Fato_Prognose` (`8.698` registros)**:
-    - `OOF_HISTORICO / HISTORICO_REAL`: `3.262` pares (`vol_atual_medio = 205,40` → `vol_previsto_medio = 263,23 m³/ha`, `ica_previsto_medio = 60,63 m³/ha/ano`);
+    - `OOF_HISTORICO / HISTORICO_REAL`: `3.262` pares, com intervalos observados entre 6 e 24 meses (`vol_atual_medio = 205,40` → `vol_previsto_medio = 263,23 m³/ha`, `ica_previsto_medio = 60,63 m³/ha/ano`);
     - `PROJECAO_FUTURA / NORMAL` (`+12m`): `1.812` parcelas (`266,46` → `317,73 m³/ha`, `ica_previsto_medio = 51,27 m³/ha/ano`);
     - `PROJECAO_FUTURA / SECA_P10` (`+12m`): `1.812` parcelas (`266,46` → `321,25 m³/ha`, `ica_previsto_medio = 54,79 m³/ha/ano`);
     - `PROJECAO_FUTURA / CHUVOSO_P90` (`+12m`): `1.812` parcelas (`266,46` → `320,33 m³/ha`, `ica_previsto_medio = 53,87 m³/ha/ano`).
+
+O modelo prevê `volumeha`; os campos `ima_previsto` e `ica_previsto` são derivados dessa previsão. Para cada projeção futura, a saída é limitada a pelo menos 95% do estoque atual (`max(predição, 0,95 × volumeha_atual)`); logo, o mecanismo permite no máximo uma queda de 5% no volume em 12 meses. Nos registros históricos OOF, as previsões negativas são limitadas a zero, sem o piso de 95%. As médias dos cenários são resultados condicionais do modelo treinado em dados históricos, não respostas causais nem uma função fisiológica determinística do clima. Neste conjunto, inclusive, a média do cenário `SECA_P10` ficou acima da média `NORMAL`; isso deve ser lido como resultado do modelo e das covariáveis construídas, não como evidência de que seca aumente o crescimento.
 
 ---
 
@@ -162,7 +166,7 @@ A camada de BI foi construída em **Streamlit + Plotly** (`dashboards/app.py`, t
 
 ### 6.1 Estoque Volumétrico e Efeito da Expansão por Área Basal (`Fato_Inventario_Parcela`)
 
-A camada de parcela (`5.135` medições entre 2006 e 2012) corrigiu o viés de amostragem de cubagem presente nos anos iniciais (quando apenas 25–30% das árvores possuíam altura medida), revelando a dinâmica real do estoque comercial:
+A camada de parcela (`5.135` medições entre 2006 e 2012) reduz a subcobertura de cubagem nos anos iniciais (quando apenas 25–30% das árvores possuíam altura medida) ao expandir o volume medido pela razão entre a área basal total e a área basal das árvores cubadas. O volume expandido é uma estimativa em nível de parcela/hectare, não uma medição direta de cada árvore:
 
 - O volume médio expandido por parcela atingiu pico em **2007** (`287,32 m³/ha`, `IMA = 46,35 m³/ha/ano`) e apresentou redução média em **2010–2012** (`197,08`, `161,95` e `163,90 m³/ha`), refletindo o rejuvenescimento da base florestal com entrada de plantios mais jovens (safras 2008–2010) e colheita de talhões maduros.
 - **Desempenho clonal (materiais genéticos com `≥ 50` parcelas):** destaque para **`212C99`** (`IMA médio = 54,85 m³/ha/ano`, volume médio `377,44 m³/ha`, sobrevivência `98,65%`), **`046C98`** (`IMA = 49,23`, sobrevivência `98,33%`), **`CNB001`** (`IMA = 46,58`, sobrevivência `99,69%`) e **`074C83`** (`532` parcelas, `IMA = 44,44`, sobrevivência `95,98%`).
@@ -182,11 +186,11 @@ A agregação das `3.262` transições válidas (`t1 → t2`) por classe de idad
 | 8 | 283 | 415,08 | 48,74 | 46,63 | 99,08 |
 | 9 | 141 | 428,76 | 45,84 | 52,85 | 99,16 |
 
-- **Insight gerencial:** o **cruzamento entre ICA e IMA ocorre aos 7 anos (~84 meses)**, quando o `IMA` atinge seu máximo global (`49,47 m³/ha/ano`) e o `ICA` (`49,80 m³/ha/ano`) converge para o mesmo patamar (`volume médio = 369,37 m³/ha`). A partir dos **8 anos**, o `ICA` (`46,63`) cai abaixo do `IMA` (`48,74`), indicando o início da perda de eficiência marginal e consolidando a janela de **6,5 a 7,5 anos** como referência técnica de corte.
+- **Leitura da agregação:** os valores são médias aritméticas das transições agrupadas por classe de idade em `t2`; não são a razão entre volume médio e idade média. Na classe de 7 anos, as médias de ICA e IMA ficam próximas (`49,80` e `49,47 m³/ha/ano`). A partir da classe de 8 anos, a média de ICA fica abaixo da média de IMA (`46,63` contra `48,74`). Isso sugere uma referência agregada em torno de 7 anos para investigar a dinâmica de crescimento; não define uma idade universal de corte por talhão nem substitui critérios operacionais e econômicos.
 
-### 6.3 Impacto das Secas Severas (2007, 2010 e 2012) no Incremento
+### 6.3 Associações entre Secas Severas (2007, 2010 e 2012) e Incremento
 
-O cruzamento entre `Fato_Clima` (95 projetos em Virginópolis/MG) e `Fato_Crescimento_Parcela` confirma a sensibilidade fisiológica do eucalipto ao déficit hídrico:
+O cruzamento entre `Fato_Clima` (95 projetos em Virginópolis/MG) e `Fato_Crescimento_Parcela` mostra associações temporais entre balanço hídrico e incremento nesta base observacional. Essas comparações descritivas não isolam o efeito do clima de idade, material genético, manejo, localização ou outros fatores; portanto, não identificam causalidade.
 
 | Ano Civil (`Fato_Clima`) | Precipitação Média (`mm`) | `ET` Média (`mm`) | Balanço Hídrico (`mm`) | `Tmax` Média (`°C`) | Regime Hídrico |
 |---:|---:|---:|---:|---:|---|
@@ -198,10 +202,12 @@ O cruzamento entre `Fato_Clima` (95 projetos em Virginópolis/MG) e `Fato_Cresci
 | 2011 | 1.160,4 | 1.170,7 | -10,3 | 26,70 | Equilíbrio |
 | **2012** | **952,9** | **1.281,1** | **-328,1** | **27,35** | **Seca Severa** |
 
-- **Efeito direto no crescimento (`Fato_Crescimento_Parcela`):**
-  - Após a seca severa de **2007** (intervalo `2007 → 2008` com balanço hídrico médio de `-451,6 mm` e pico de `VPD = 0,817 kPa`), o `ICA` médio despencou de **`68,59`** (em 2007, sob `+444,2 mm`) para **`55,97 m³/ha/ano`** em 2008, mantendo efeito residual em 2009 (`52,62 m³/ha/ano`).
-  - Após a seca de **2010** (intervalo encerrado em 2011 com `-248,5 mm`), o `ICA` atingiu o menor valor da série (**`51,84 m³/ha/ano`**) e o `IMA` recuou para **`43,86 m³/ha/ano`**.
-  - Na recuperação hídrica do intervalo `2011 → 2012` (`+81,1 mm` antes do agravamento da estiagem no fim de 2012), o `ICA` voltou a subir para **`67,27 m³/ha/ano`**.
+- **Padrões temporais no crescimento (`Fato_Crescimento_Parcela`):**
+  - No intervalo `2007 → 2008`, o balanço hídrico médio foi `-451,6 mm` e o pico de `VPD` foi `0,817 kPa`; o `ICA` médio observado foi `55,97 m³/ha/ano` em 2008, ante `68,59` em 2007 (ano em que o balanço médio foi `+444,2 mm`), e `52,62` em 2009.
+  - No intervalo encerrado em 2011, o balanço hídrico médio foi `-248,5 mm`; o `ICA` observado foi `51,84 m³/ha/ano` e o `IMA`, `43,86 m³/ha/ano`.
+  - No intervalo `2011 → 2012`, com balanço médio de `+81,1 mm`, o `ICA` observado foi `67,27 m³/ha/ano`.
+
+Essas diferenças entre anos são descritivas e não permitem atribuir as mudanças de ICA ou IMA somente ao clima.
 
 ### 6.4 Sobrevivência entre Safras (`Ano_Plantio`) e Rotações (`ROT = 1` vs. `ROT = 2`)
 
@@ -213,9 +219,11 @@ O cruzamento entre `Fato_Clima` (95 projetos em Virginópolis/MG) e `Fato_Cresci
 
 A projeção de horizonte **`+12 meses`** gerada pelo modelo campeão **`hist_gradient_boosting` + `florestal_climatico_originais`** sobre a carteira mais recente de `1.812` parcelas (cenário `NORMAL`) segmenta o plano tático de colheita pela relação `ICA_previsto` vs. `IMA_previsto`:
 
+A previsão do modelo é o volume futuro por hectare. `IMA_previsto` e `ICA_previsto` são derivados desse volume, da idade-alvo, do volume atual e do intervalo. Para a carteira futura, a idade-alvo é a idade atual mais 12 meses e o incremento corrente é a diferença entre volumes, pois o intervalo é de um ano. A regra de classe é aplicada nesta ordem: corte prioritário quando `ICA < IMA` e idade-alvo ≥ 60 meses; janela de maturação quando `ICA ≤ 1,15 × IMA` e idade-alvo ≥ 48 meses; demais casos ficam como “Manter em Crescimento”. Por isso, esse último rótulo quer dizer que as duas regras de prioridade não foram satisfeitas e pode aparecer em parcelas jovens mesmo quando `ICA < IMA`.
+
 | Classificação (`prioridade_colheita`) | Parcelas (`NORMAL`) | % da Carteira | Volume Previsto Médio (`m³/ha`) | Ação Recomendada |
 |---|---:|---:|---:|---|
-| **Corte Prioritário (`ICA < IMA`)** | **772** | **42,6%** | **395,15** | Programar colheita prioritária (povoamentos pós-ponto de corte) |
+| **Corte Prioritário (`ICA < IMA`)** | **772** | **42,6%** | **395,15** | Avaliar prioridade no planejamento de colheita |
 | **Janela de Maturação (`ICA ≈ IMA`)** | **300** | **16,6%** | **343,05** | Monitorar para entrada na próxima janela operacional |
 | **Manter em Crescimento (`ICA > IMA`)** | **740** | **40,8%** | **226,69** | Manter em campo (crescimento marginal ainda acima da média) |
 
@@ -241,5 +249,5 @@ A projeção de horizonte **`+12 meses`** gerada pelo modelo campeão **`hist_gr
 | Mínimo de 5 dashboards respondendo às KPIs da Etapa 1 | Concluído (6 dashboards implementados) | `dashboards/app.py`, `dashboards/pages/p01..p06` |
 | Análise temporal, categórica, tendências, geográfica, filtros e agregações | Concluído | `dashboards/` + `Dim_Localizacao` (`Lat/Lon`) |
 | Análise dos principais resultados obtidos | Concluído (Descritivo + ML + Prognose) | Seções 4 e 6 deste relatório |
-| Apresentação estruturada + demonstração na ferramenta de BI | Concluído (`streamlit run dashboards/app.py`) | `apresentacoes/apresentacao_etapa3.html` + `dashboards/` |
-| Repositório organizado (`dados/`, `docs/`, `etl/`, `dw/`, `dashboards/`, `apresentacoes/`, `referencias/`, `README.md`) | Concluído | Estrutura validada na raiz do projeto |
+| Demonstração na ferramenta de BI | Disponível no repositório (`streamlit run dashboards/app.py`) | `dashboards/`; slides de apresentação citados em versões anteriores não estão no repositório atual |
+| Organização do repositório | Concluído | Estrutura atual na raiz: `dados/`, `docs/`, `etl/`, `dw/`, `dashboards/`, `ml/`, `referencias/`, `README.md` |

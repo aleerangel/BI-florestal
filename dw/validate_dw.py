@@ -47,9 +47,15 @@ def validar_dw(db_path: Path) -> None:
         ("Fato_Inventario_Parcela -> Dim_Silvicultura", "SELECT COUNT(*) FROM Fato_Inventario_Parcela f LEFT JOIN Dim_Silvicultura d ON f.SK_Silvicultura = d.SK_Silvicultura WHERE d.SK_Silvicultura IS NULL"),
         ("Fato_Crescimento_Parcela -> Dim_Tempo_1", "SELECT COUNT(*) FROM Fato_Crescimento_Parcela f LEFT JOIN Dim_Tempo d ON f.SK_Tempo_1 = d.SK_Tempo WHERE d.SK_Tempo IS NULL"),
         ("Fato_Crescimento_Parcela -> Dim_Tempo_2", "SELECT COUNT(*) FROM Fato_Crescimento_Parcela f LEFT JOIN Dim_Tempo d ON f.SK_Tempo_2 = d.SK_Tempo WHERE d.SK_Tempo IS NULL"),
+        ("Fato_Crescimento_Parcela -> Dim_Idade_1", "SELECT COUNT(*) FROM Fato_Crescimento_Parcela f LEFT JOIN Dim_Idade d ON f.SK_Idade_1 = d.SK_Idade WHERE d.SK_Idade IS NULL"),
+        ("Fato_Crescimento_Parcela -> Dim_Idade_2", "SELECT COUNT(*) FROM Fato_Crescimento_Parcela f LEFT JOIN Dim_Idade d ON f.SK_Idade_2 = d.SK_Idade WHERE d.SK_Idade IS NULL"),
         ("Fato_Crescimento_Parcela -> Dim_Localizacao", "SELECT COUNT(*) FROM Fato_Crescimento_Parcela f LEFT JOIN Dim_Localizacao d ON f.SK_Localizacao = d.SK_Localizacao WHERE d.SK_Localizacao IS NULL"),
+        ("Fato_Crescimento_Parcela -> Dim_Silvicultura", "SELECT COUNT(*) FROM Fato_Crescimento_Parcela f LEFT JOIN Dim_Silvicultura d ON f.SK_Silvicultura = d.SK_Silvicultura WHERE d.SK_Silvicultura IS NULL"),
+        ("Fato_Prognose -> Dim_Tempo", "SELECT COUNT(*) FROM Fato_Prognose f LEFT JOIN Dim_Tempo d ON f.SK_Tempo_Ref = d.SK_Tempo WHERE d.SK_Tempo IS NULL"),
+        ("Fato_Prognose -> Dim_Idade", "SELECT COUNT(*) FROM Fato_Prognose f LEFT JOIN Dim_Idade d ON f.SK_Idade_Ref = d.SK_Idade WHERE d.SK_Idade IS NULL"),
         ("Fato_Prognose -> Dim_Cenario_Prognose", "SELECT COUNT(*) FROM Fato_Prognose f LEFT JOIN Dim_Cenario_Prognose d ON f.SK_Cenario_Prognose = d.SK_Cenario_Prognose WHERE d.SK_Cenario_Prognose IS NULL"),
         ("Fato_Prognose -> Dim_Localizacao", "SELECT COUNT(*) FROM Fato_Prognose f LEFT JOIN Dim_Localizacao d ON f.SK_Localizacao = d.SK_Localizacao WHERE d.SK_Localizacao IS NULL"),
+        ("Fato_Prognose -> Dim_Silvicultura", "SELECT COUNT(*) FROM Fato_Prognose f LEFT JOIN Dim_Silvicultura d ON f.SK_Silvicultura = d.SK_Silvicultura WHERE d.SK_Silvicultura IS NULL"),
     ]
     for nome, sql in checks:
         orfaos = con.execute(sql).fetchone()[0]
