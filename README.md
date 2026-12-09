@@ -223,13 +223,4 @@ BI-florestal/
 
 ---
 
-## 8. Checklist de Aderência ao Edital (`COM11075`)
 
-- [x] **Bases de dados públicas/integradas e justificadas** (IFC + BR-DWGD/GEE, `docs/Proposta_BI.pdf`)
-- [x] **KPIs e perguntas analíticas definidas** (5 KPIs e 5 perguntas analíticas)
-- [x] **Modelo multidimensional implementado** (Constelação de Fatos: 6 dimensões + 5 fatos + 2 views em `dw/schema.sql`)
-- [x] **Processo de ETL reexecutável em Python + auditoria pós-carga** (`etl/`, `dw/validate_dw.py`, `docs/relatorio_etl.md`)
-- [x] **Benchmark de ML e camada preditiva (`Fato_Prognose`) carregada** (`ml/05..08`, `8.698` registros, `hist_gradient_boosting` campeão com `RMSE% = 7,77%`, `R² = 0,9708`)
-- [x] **Mínimo de 5 dashboards interativos respondendo às KPIs** (`dashboards/app.py` + `pages/p01`..`p06`: 6 dashboards completos com filtros, mapa, séries temporais e simulação)
-- [x] **Organização de pastas exigida no GitHub** (`dados/`, `docs/`, `etl/`, `dw/`, `ml/`, `dashboards/`, `apresentacoes/`, `referencias/`, `README.md`)
-- [x] **Documentação final e slides da Etapa 3** (`docs/relatorio_etapa3_resultados.md`, `apresentacoes/apresentacao_etapa3.html`)
