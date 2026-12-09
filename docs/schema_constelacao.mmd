@@ -1,0 +1,134 @@
+erDiagram
+    Dim_Tempo ||--o{ Fato_Inventario_Fuste : "SK_Tempo"
+    Dim_Idade ||--o{ Fato_Inventario_Fuste : "SK_Idade"
+    Dim_Localizacao ||--o{ Fato_Inventario_Fuste : "SK_Localizacao"
+    Dim_Silvicultura ||--o{ Fato_Inventario_Fuste : "SK_Silvicultura"
+    Dim_Fuste ||--o{ Fato_Inventario_Fuste : "SK_Fuste"
+
+    Dim_Tempo ||--o{ Fato_Clima : "SK_Tempo"
+    Dim_Localizacao ||--o{ Fato_Clima : "SK_Localizacao"
+
+    Dim_Tempo ||--o{ Fato_Inventario_Parcela : "SK_Tempo"
+    Dim_Idade ||--o{ Fato_Inventario_Parcela : "SK_Idade"
+    Dim_Localizacao ||--o{ Fato_Inventario_Parcela : "SK_Localizacao"
+    Dim_Silvicultura ||--o{ Fato_Inventario_Parcela : "SK_Silvicultura"
+
+    Dim_Tempo ||--o{ Fato_Crescimento_Parcela : "SK_Tempo_1 / SK_Tempo_2"
+    Dim_Idade ||--o{ Fato_Crescimento_Parcela : "SK_Idade_1 / SK_Idade_2"
+    Dim_Localizacao ||--o{ Fato_Crescimento_Parcela : "SK_Localizacao"
+    Dim_Silvicultura ||--o{ Fato_Crescimento_Parcela : "SK_Silvicultura"
+
+    Dim_Cenario_Prognose ||--o{ Fato_Prognose : "SK_Cenario_Prognose"
+    Dim_Tempo ||--o{ Fato_Prognose : "SK_Tempo_Ref"
+    Dim_Idade ||--o{ Fato_Prognose : "SK_Idade_Ref"
+    Dim_Localizacao ||--o{ Fato_Prognose : "SK_Localizacao"
+    Dim_Silvicultura ||--o{ Fato_Prognose : "SK_Silvicultura"
+
+    Dim_Tempo {
+        int SK_Tempo PK
+        date Data_Medicao
+        int Ano_IFC
+        int Ano
+        int Mes
+    }
+    Dim_Idade {
+        int SK_Idade PK
+        double IDADE
+        int Idade_Anos
+        string Fase_Desenvolvimento
+        int ROT
+        int CICLO
+    }
+    Dim_Localizacao {
+        int SK_Localizacao PK
+        string PROJETO
+        string COD_TALHAO
+        string TALHAO
+        int Parcela
+        double Area
+        double AreaCorr
+        double Latitude
+        double Longitude
+        int Ano_Plantio
+    }
+    Dim_Silvicultura {
+        int SK_Silvicultura PK
+        string MG
+        string ESPACAMENTO
+    }
+    Dim_Fuste {
+        int SK_Fuste PK
+        int Cova
+        int Fuste
+        int Fila
+        string Codigos
+    }
+    Dim_Cenario_Prognose {
+        int SK_Cenario_Prognose PK
+        string tipo_registro
+        string cenario_clima
+        string scenario_id
+        string model_id
+        int horizonte_meses
+    }
+    Fato_Inventario_Fuste {
+        int SK_Tempo FK
+        int SK_Idade FK
+        int SK_Localizacao FK
+        int SK_Silvicultura FK
+        int SK_Fuste FK
+        double DAP
+        double AltObs
+        double Volume_m3
+    }
+    Fato_Clima {
+        int SK_Tempo FK
+        int SK_Localizacao FK
+        double pr
+        double ET
+        double RH
+        double u2
+        double Rs
+        double Tmax
+        double Tmin
+    }
+    Fato_Inventario_Parcela {
+        int SK_Tempo FK
+        int SK_Idade FK
+        int SK_Localizacao FK
+        int SK_Silvicultura FK
+        double volumeha
+        double ima
+        double ba_ha
+        double nha
+        double hd
+        double sobrevivencia_cova_pct
+    }
+    Fato_Crescimento_Parcela {
+        int SK_Tempo_1 FK
+        int SK_Tempo_2 FK
+        int SK_Idade_1 FK
+        int SK_Idade_2 FK
+        int SK_Localizacao FK
+        int SK_Silvicultura FK
+        double volumeha1
+        double volumeha2
+        double ica
+        double ima1
+        double ima2
+        double balanco_hidrico
+    }
+    Fato_Prognose {
+        int SK_Cenario_Prognose FK
+        int SK_Tempo_Ref FK
+        int SK_Idade_Ref FK
+        int SK_Localizacao FK
+        int SK_Silvicultura FK
+        double volumeha_atual
+        double volumeha_real
+        double volumeha_previsto
+        double erro_m3ha
+        double ima_previsto
+        double ica_previsto
+        string prioridade_colheita
+    }

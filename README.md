@@ -71,6 +71,9 @@ Projeto prático da disciplina **COM11075 – Tópicos Especiais em BD II** (UFE
 > **Nota sobre a evolução arquitetural:** em relação à proposta inicial da Etapa 1 (`PostgreSQL` + `Power BI`), a arquitetura final consolidou-se em **`DuckDB` + `experimental-ml-framework` + `Streamlit/Plotly`**, garantindo 100% de reprodutibilidade local/multiplataforma, zero configuração de servidor e integração nativa entre BI descritivo e simulação preditiva. Os detalhes estão documentados em [`docs/relatorio_etapa3_resultados.md`](docs/relatorio_etapa3_resultados.md).
 
 ### Modelo Multidimensional (Constelação de Fatos Completa)
+
+Diagrama ER do schema final, com dimensões, fatos, chaves e medidas principais: [`docs/schema_constelacao.mmd`](docs/schema_constelacao.mmd) (Mermaid).
+
 - **Dimensões (`6`):**
   - `Dim_Tempo` (`SK_Tempo`, `Data_Medicao`, `Ano_IFC`, `Ano`, `Mes`)
   - `Dim_Localizacao` (`SK_Localizacao`, `PROJETO`, `COD_TALHAO`, `TALHAO`, `Parcela`, `Area`, `AreaCorr`, `Latitude`, `Longitude`, `Ano_Plantio`)
