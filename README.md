@@ -106,14 +106,20 @@ As imagens abaixo mostram as principais visões interativas do BI, com dados do 
 <table>
   <tr>
     <td align="center"><strong>Estoque e mapa geográfico</strong><br><img src="docs/images/bi-estoque-mapa.jpg" alt="Painel de estoque e mapa geográfico" width="100%"></td>
+  </tr>
+  <tr>
     <td align="center"><strong>Crescimento (ICA × IMA)</strong><br><img src="docs/images/bi-crescimento-ica-ima.jpg" alt="Curvas de crescimento ICA e IMA" width="100%"></td>
   </tr>
   <tr>
     <td align="center"><strong>Clima e resiliência (BR-DWGD)</strong><br><img src="docs/images/bi-clima-resiliencia.jpg" alt="Monitoramento agroclimático e resiliência hídrica" width="100%"></td>
+  </tr>
+  <tr>
     <td align="center"><strong>Sobrevivência, fuste e safras</strong><br><img src="docs/images/bi-sobrevivencia-safras.jpg" alt="Análise de sobrevivência, qualidade de fuste e safras" width="100%"></td>
   </tr>
   <tr>
     <td align="center"><strong>Auditoria dos modelos de ML</strong><br><img src="docs/images/bi-auditoria-ml.jpg" alt="Auditoria e comparação dos modelos de machine learning" width="100%"></td>
+  </tr>
+  <tr>
     <td align="center"><strong>Colheita tática e simulador climático</strong><br><img src="docs/images/bi-colheita-simulacao.jpg" alt="Planejamento de colheita e simulação climática" width="100%"></td>
   </tr>
 </table>
