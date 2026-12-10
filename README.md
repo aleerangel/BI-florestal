@@ -99,6 +99,25 @@ Diagrama ER do schema final, com dimensões, fatos, chaves e medidas principais:
   - `Fato_Prognose` (`8.698` registros vinculados a `4` cenários em `Dim_Cenario_Prognose`): camada preditiva `ML → BI` com `volumeha_atual`, `volumeha_real`, `volumeha_previsto`, `erro_m3ha`, `erro_pct`, `ima_previsto`, `ica_previsto` e `prioridade_colheita` (`3.262` OOF históricos + `3 × 1.812` projeções `+12m` sob `NORMAL`, `SECA_P10` e `CHUVOSO_P90`)
 - **Views Analíticas (`2`):** `vw_clima_anual_projeto` e `vw_curvas_ica_ima`.
 
+### Capturas dos painéis
+
+As imagens abaixo mostram as principais visões interativas do BI, com dados do inventário e resultados das análises do projeto.
+
+<table>
+  <tr>
+    <td align="center"><strong>Estoque e mapa geográfico</strong><br><img src="docs/images/bi-estoque-mapa.jpg" alt="Painel de estoque e mapa geográfico" width="100%"></td>
+    <td align="center"><strong>Crescimento (ICA × IMA)</strong><br><img src="docs/images/bi-crescimento-ica-ima.jpg" alt="Curvas de crescimento ICA e IMA" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Clima e resiliência (BR-DWGD)</strong><br><img src="docs/images/bi-clima-resiliencia.jpg" alt="Monitoramento agroclimático e resiliência hídrica" width="100%"></td>
+    <td align="center"><strong>Sobrevivência, fuste e safras</strong><br><img src="docs/images/bi-sobrevivencia-safras.jpg" alt="Análise de sobrevivência, qualidade de fuste e safras" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Auditoria dos modelos de ML</strong><br><img src="docs/images/bi-auditoria-ml.jpg" alt="Auditoria e comparação dos modelos de machine learning" width="100%"></td>
+    <td align="center"><strong>Colheita tática e simulador climático</strong><br><img src="docs/images/bi-colheita-simulacao.jpg" alt="Planejamento de colheita e simulação climática" width="100%"></td>
+  </tr>
+</table>
+
 ---
 
 ## 5. Tecnologias Empregadas
@@ -170,7 +189,8 @@ BI-florestal/
     ├── Trabalho 01-Arquitetura de BI.pdf   # Enunciado oficial do trabalho (COM11075)
     ├── schema_constelacao.mmd              # Diagrama ER final (Mermaid)
     ├── relatorio_etl.md                    # Relatório auditável do ETL (antes × depois e carga)
-    └── relatorio_etapa3_resultados.md      # Relatório técnico-gerencial da Etapa 3 (ML + BI + Insights)
+    ├── relatorio_etapa3_resultados.md      # Relatório técnico-gerencial da Etapa 3 (ML + BI + Insights)
+    └── images/                             # Capturas dos seis painéis do BI
 ```
 
 ---
