@@ -117,6 +117,7 @@ Diagrama ER do schema final, com dimensões, fatos, chaves e medidas principais:
 ```text
 BI-florestal/
 ├── .gitignore                              # Regras de exclusão (dados privados, .venv, DuckDB, etc.)
+├── LICENSE                                 # Licença MIT para o código original do projeto
 ├── README.md                               # Documentação principal do projeto
 ├── requirements.txt                        # Dependências Python (ETL, DuckDB, ML, Streamlit/Plotly)
 ├── dados/
@@ -229,6 +230,14 @@ BI-florestal/
    streamlit run dashboards/app.py
    # ou: .venv/bin/streamlit run dashboards/app.py (acesso em http://localhost:8501)
    ```
+
+## Licença
+
+O código-fonte original deste projeto é disponibilizado sob a licença MIT. Consulte o arquivo [`LICENSE`](LICENSE).
+
+A licença MIT deste repositório aplica-se ao código original de autoria dos mantenedores. Ela não concede direitos sobre dados, marcas, documentos ou outros materiais de terceiros incluídos ou mencionados no projeto.
+
+Em particular, os dados do Inventário Florestal Contínuo (IFC) são privados e não estão incluídos no repositório. O uso ou a divulgação de informações derivadas dessa base dependem das autorizações aplicáveis. Os dados públicos e as coordenadas mantêm os termos e as atribuições de suas respectivas fontes.
 
 ---
 
