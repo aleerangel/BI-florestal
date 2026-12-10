@@ -30,6 +30,34 @@ def _safe_int(val: Any) -> int | None:
     return int(round(num))
 
 
+def estimate_ica_ima_crossing(
+    curve: pd.DataFrame,
+    *,
+    age_col: str = "idade_anos",
+    ica_col: str = "ica_medio",
+    ima_col: str = "ima_medio",
+) -> tuple[float, float] | None:
+    """Interpola o primeiro cruzamento de ICA para IMA entre classes adjacentes."""
+    if curve.empty or len(curve) < 2:
+        return None
+
+    curve = curve[[age_col, ica_col, ima_col]].dropna().sort_values(age_col).reset_index(drop=True)
+    if len(curve) < 2:
+        return None
+
+    diff = curve[ica_col].astype(float) - curve[ima_col].astype(float)
+    for idx in range(len(curve) - 1):
+        d1, d2 = float(diff.iloc[idx]), float(diff.iloc[idx + 1])
+        x1, x2 = float(curve[age_col].iloc[idx]), float(curve[age_col].iloc[idx + 1])
+        y1, y2 = float(curve[ima_col].iloc[idx]), float(curve[ima_col].iloc[idx + 1])
+        if d1 == 0:
+            return x1, y1
+        if d1 > 0 and d2 <= 0:
+            fraction = d1 / (d1 - d2)
+            return x1 + fraction * (x2 - x1), y1 + fraction * (y2 - y1)
+    return None
+
+
 def get_p1_kpis(filters: GlobalFilters) -> dict[str, float | int | None]:
     """KPIs de estoque madeireiro a partir de Fato_Inventario_Parcela."""
     where_sql, params = build_where_clause(filters)
@@ -87,8 +115,8 @@ def get_p2_kpis(filters: GlobalFilters) -> dict[str, float | int | str | None]:
         f"""
         SELECT
             CAST(FLOOR(c.idade2 / 12.0) AS INTEGER) AS idade_anos,
-            AVG(c.ima2) AS ima,
-            AVG(c.ica) AS ica
+            ROUND(AVG(c.ima2), 2) AS ima_medio,
+            ROUND(AVG(c.ica), 2) AS ica_medio
         FROM Fato_Crescimento_Parcela c
         JOIN Dim_Tempo t ON c.SK_Tempo_2 = t.SK_Tempo
         JOIN Dim_Localizacao l ON c.SK_Localizacao = l.SK_Localizacao
@@ -96,20 +124,19 @@ def get_p2_kpis(filters: GlobalFilters) -> dict[str, float | int | str | None]:
         JOIN Dim_Silvicultura s ON c.SK_Silvicultura = s.SK_Silvicultura
         WHERE {where_sql}
         GROUP BY 1
-        HAVING COUNT(*) >= 5
+        HAVING COUNT(*) >= 3
         ORDER BY 1
         """,
         params,
     )
     cruzamento: str | None = None
-    cruzamento_anos: int | None = None
+    cruzamento_anos: float | None = None
     if not curva.empty:
-        pos = curva[curva["ica"] <= curva["ima"]]
-        if not pos.empty:
-            ano_c = _safe_int(pos.iloc[0]["idade_anos"])
-            if ano_c is not None:
-                cruzamento_anos = ano_c
-                cruzamento = f"~{ano_c} anos ({ano_c * 12}m)"
+        ponto = estimate_ica_ima_crossing(curva)
+        if ponto is not None:
+            cruzamento_anos = ponto[0]
+            idade_label = f"{ponto[0]:.1f}".replace(".", ",")
+            cruzamento = f"~{idade_label} anos ({round(ponto[0] * 12)}m)"
 
     row = df.iloc[0]
     return {

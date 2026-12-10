@@ -27,24 +27,8 @@ from dashboards.core.components import (
     render_page_header,
 )
 from dashboards.core.filters import GlobalFilters
-from dashboards.core.queries import get_p2_kpis
+from dashboards.core.queries import estimate_ica_ima_crossing, get_p2_kpis
 from dashboards.core.theme import PALETTE, PLOTLY_COLORWAY, SLOT_HEIGHTS, apply_plotly_theme
-
-
-def _estimar_cruzamento(df: pd.DataFrame) -> tuple[float, float] | None:
-    """Interpola linearmente a idade (anos) onde ICA cruza abaixo do IMA."""
-    if len(df) < 2:
-        return None
-    df_s = df.sort_values("idade_anos").reset_index(drop=True)
-    diff = df_s["ica_medio"] - df_s["ima_medio"]
-    for idx in range(len(df_s) - 1):
-        d1, d2 = float(diff.iloc[idx]), float(diff.iloc[idx + 1])
-        if d1 >= 0 and d2 <= 0 and (d1 - d2) != 0:
-            t = d1 / (d1 - d2)
-            x1, x2 = float(df_s["idade_anos"].iloc[idx]), float(df_s["idade_anos"].iloc[idx + 1])
-            y1, y2 = float(df_s["ima_medio"].iloc[idx]), float(df_s["ima_medio"].iloc[idx + 1])
-            return x1 + t * (x2 - x1), y1 + t * (y2 - y1)
-    return None
 
 
 def build_fig_curvas_ica_ima(df: pd.DataFrame, *, show_volume: bool = False) -> go.Figure:
@@ -88,7 +72,7 @@ def build_fig_curvas_ica_ima(df: pd.DataFrame, *, show_volume: bool = False) -> 
             secondary_y=True,
         )
 
-    cruz = _estimar_cruzamento(df)
+    cruz = estimate_ica_ima_crossing(df)
     if cruz is not None:
         x_c, y_c = cruz
         fig.add_vline(
@@ -100,7 +84,7 @@ def build_fig_curvas_ica_ima(df: pd.DataFrame, *, show_volume: bool = False) -> 
         fig.add_annotation(
             x=x_c,
             y=y_c,
-            text=f"Corte Técnico: {fmt_num(x_c, decimals=1)} anos ({fmt_num(y_c, decimals=1)} m³/ha/ano)",
+            text=f"Cruzamento: {fmt_num(x_c, decimals=1)} anos ({fmt_num(y_c, decimals=1)} m³/ha/ano)",
             showarrow=True,
             arrowhead=2,
             ax=38,
@@ -190,9 +174,9 @@ def render(filters: GlobalFilters) -> None:
 
     render_page_header(
         breadcrumb="Monitoramento & Clima / 02. Crescimento (ICA × IMA)",
-        title="Dinâmica de Crescimento e Ponto Técnico de Corte (ICA × IMA)",
+        title="Dinâmica de Crescimento e Cruzamento ICA × IMA",
         question=(
-            "Em que idade biológica ocorre o cruzamento técnico entre ICA e IMA (ponto ótimo de corte) "
+            "Em que idade biológica ocorre o cruzamento estimado entre ICA e IMA "
             "e como essa curva varia por material genético, espaçamento, rotação e ciclo?"
         ),
         sources="Fato_Crescimento_Parcela, vw_curvas_ica_ima, Dim_Idade, Dim_Silvicultura",
@@ -222,9 +206,9 @@ def render(filters: GlobalFilters) -> None:
                 subtitle="Incremento Corrente Anual",
             ),
             KpiItem(
-                label="Cruzamento Técnico",
+                label="Cruzamento ICA = IMA",
                 value=cruz_label,
-                subtitle="Ponto estimado ICA = IMA",
+                subtitle="Interpolado entre classes de idade",
             ),
             KpiItem(
                 label="Pares Pós-Pico",
@@ -239,7 +223,7 @@ def render(filters: GlobalFilters) -> None:
         with st.container(border=True):
             render_chart_card_header(
                 "Curvas Clássicas ICA × IMA por Idade Biológica",
-                subtitle="Identificação dinâmica do ponto técnico de corte (ICA = IMA).",
+                subtitle="Cruzamento estimado por interpolação linear entre classes de idade.",
                 badge="ICA × IMA",
             )
             show_vol = st.checkbox(
